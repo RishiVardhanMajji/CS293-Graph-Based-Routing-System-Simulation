@@ -1,9 +1,11 @@
 # CS293-TeamProject
 A C++ simulation of real-world routing systems inspired by Google Maps, using graph algorithms for dynamic routing, shortest paths, k-nearest neighbors, and delivery optimization through heuristic and TSP-based approaches.
 
-# Project Problem Statement
-https://docs.google.com/document/d/1jrclHYfsNtxLuRbA8Knlm7ittoNU9Es6ldcBd0soaqQ/edit?usp=sharing
 ---
+
+### [Problem Statement](https://docs.google.com/document/d/1jrclHYfsNtxLuRbA8Knlm7ittoNU9Es6ldcBd0soaqQ/edit?usp=sharing)
+
+
 
 # 🗺️ Graph-Based Routing System Simulation
 
@@ -140,7 +142,11 @@ Refer to the project documentation for detailed schema and examples.
 
 ## 👨‍💻 Author
 
-**Harsha Vardhan**
+**Harsha Vardhan Y**
 Indian Institute of Technology, Bombay
-📧 *[Add your email if you want]*
+📧 *[yharshavardhan37@gmail.com]* 
+
+**Rishi Vardhan Majji**
+Indian Institute of Technology, Bombay
+📧 *[rishivardhan.majji@gmail.com]*
 
