@@ -1,7 +1,7 @@
 #include <bits/stdc++.h>
 #include <iomanip>
 #include "json.hpp"
-#include "Graph.hpp"
+#include "graph.hpp"
 
 using json = nlohmann::json;
 using namespace std;

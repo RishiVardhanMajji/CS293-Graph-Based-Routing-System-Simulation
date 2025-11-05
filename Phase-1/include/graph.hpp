@@ -3,7 +3,6 @@
 
 #include <string>
 #include <vector>
-#include <list>
 #include <unordered_map>
 #include <set> // For storing POIs and forbidden nodes
 using namespace std;
@@ -35,15 +34,16 @@ struct Node {
 // Stores all properties of a road as defined in the spec.
 struct Edge {
     int id;
-    int targetNodeID; // The 'v' in an edge (u, v)
-    double len;      
-    double avgTime; 
-    vector<double> speedProfile; 
+    int v;
+    int u;
+    double length;      
+    double average_time; 
+    vector<double> speed_profile; 
     bool oneway;         
-    string roadType; 
+    string road_type; 
 
     // Default constructor
-    Edge() : id(-1), targetNodeID(-1), len(0.0), avgTime(0.0), oneway(false) {}
+    Edge() : id(-1),u(-1), v(-1), length(0.0), average_time(0.0), oneway(false) {}
 
     // Helper function to get travel time based on departure time
     // double getTravelTime(double depTimeSec = 0.0) const {
@@ -69,17 +69,13 @@ struct Edge {
 class Graph {
 public:
     Graph(); // Default constructor
+    Graph(const vector<Node>& nodesVec, const vector<Edge>& edgesVec);
 
-    void build_graph(const json& graph_json);
-
-    //json handle_event(const json& event_json);
-
-private:
     // --- Core Data Structures ---
 
     // Stores all Node objects, keyed by node ID for fast lookup.
     std::unordered_map<int, Node> nodes;
-    std::unordered_map<int, std::list<Edge>> adj;
+    std::unordered_map<int, std::vector<Edge>> adj;
 
     // --- Helper for Dynamic Updates (Phase 1) ---
 
@@ -101,58 +97,22 @@ private:
 
     // --- Phase 1: Query Implementation Methods ---
 
-    /**
-     * [cite_start]@brief Handles the "remove_edge" dynamic update. [cite: 170]
-     * @param query The JSON query object.
-     * @return A JSON object with "done": true.
-     */
     json remove_edge(const json& query);
 
-    /**
-     * [cite_start]@brief Handles the "modify_edge" dynamic update. [cite: 180]
-     * @param query The JSON query object.
-     * @return A JSON object with "done": true.
-     */
     json modify_edge(const json& query);
 
-    /**
-     * [cite_start]@brief Handles the "shortest_path" query. [cite: 192]
-     * @param query The JSON query object.
-     * @return A JSON object with the path, distance/time, and 'possible' flag.
-     */
     json shortest_path(const json& query);
 
-    /**
-     * [cite_start]@brief Handles the "knn" query. [cite: 218]
-     * @param query The JSON query object.
-     * @return A JSON object with the list of k nearest node IDs.
-     */
     json knn(const json& query);
-
     
     // --- Phase 2: Query Implementation Methods (Stubs) ---
-
-    /**
-     * [cite_start]@brief Handles the "k_shortest_paths" query (Exact). [cite: 236]
-     */
+ 
     json k_shortest_paths(const json& query);
-
-    /**
-     * [cite_start]@brief Handles the "k_shortest_paths_heuristic" query. [cite: 255]
-     */
+ 
     json k_shortest_paths_heuristic(const json& query);
 
-    /**
-     * [cite_start]@brief Handles the "approx_shortest_path" query. [cite: 276]
-     */
     json approx_shortest_path(const json& query);
 
-
-    // --- Phase 3: Query Implementation Methods (Stubs) ---
-
-    /**
-     * [cite_start]@brief Handles the delivery scheduling (TSP variant) query. [cite: 301]
-     */
     json delivery_scheduling(const json& query);
 
     

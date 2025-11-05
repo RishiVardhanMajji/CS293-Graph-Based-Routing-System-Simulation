@@ -28,8 +28,8 @@ json Graph::shortest_path(const json& query) {
         if (u == tgt) break;
         
         for (auto &edge : adj[u]) {
-            int v = edge.targetNodeID;
-            double w = edge.len;
+            int v = edge.v;            // changed from targetNodeID
+            double w = edge.length;    // changed from len
 
             if (dist[u] + w < dist[v]) {
                 dist[v] = dist[u] + w;
@@ -58,8 +58,7 @@ json Graph::shortest_path(const json& query) {
     reverse(path.begin(), path.end());
 
     res["possible"] = true;
-    // using dist mode for now:
-    res["minimum_dist"] =dist[tgt];
+    res["minimum_dist"] = dist[tgt];   // unchanged name as per your version
     res["path"] = path;
     return res;
 }
@@ -96,10 +95,8 @@ json Graph::knn(const json& query) {
 
     sort(cand.begin(), cand.end());
     vector<int> ans;
-    for (int i = 0; (i<(int)cand.size() && i<k); i++) ans.push_back(cand[i].second);
+    for (int i = 0; (i < (int)cand.size() && i < k); i++) ans.push_back(cand[i].second);
 
     res["nodes"] = ans;
     return res;
 }
-
-

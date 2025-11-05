@@ -2,73 +2,31 @@
 #include <iostream>
 #include <queue>
 #include <unordered_set>
+#include <unordered_map>
 #include <cmath>
 using namespace std;
 
 Graph::Graph() {}
 
-// Implementing Build Graph from JSON:
-void Graph::build_graph(const json& graphJSON) {
-
-    // loading the nodes:
-    for (auto &n : graphJSON["nodes"]) {
-        int id = n["id"];
-        double lat = n["lat"];
-        double lon = n["lon"];
-        vector<string> pois = n.contains("pois") ? n["pois"].get<vector<string>>() : vector<string>();
-        nodes[id] = Node(id, lat, lon, pois);
+// New constructor to match the main program which passes vectors of Node and Edge
+Graph::Graph(const vector<Node>& nodesVec, const vector<Edge>& edgesVec) {
+    // populate nodes map
+    for (const auto &n : nodesVec) {
+        nodes[n.id] = n;
     }
 
-    // loading the edges:
-    for (auto &e : graphJSON["edges"]) {
-        int id = e["id"];
-        int u = e["u"];
-        int v = e["v"];
-        double len = e["length"];
-        double avg = e["average_time"];
-        vector<double> profile;
-        if (e.contains("speed_profile")) profile = e["speed_profile"].get<vector<double>>();
-        bool oneway = e["oneway"];
-        string rType = e["road_type"];
-
-        Edge edge;
-        edge.id = id;
-        edge.targetNodeID = v;
-        edge.len = len;
-        edge.avgTime = avg;
-        edge.speedProfile = profile;
-        edge.oneway = oneway;
-        edge.roadType = rType;
-
-        adj[u].push_back(edge); // pushing edge (u->v)
-        if (!oneway) {
-            Edge rev = edge;
-            rev.targetNodeID = u;
-            adj[v].push_back(rev); // adding reverse if not oneway
+    // populate adjacency list using fields as in the JSON/main (u,v,length,average_time,...)
+    for (const auto &e : edgesVec) {
+        adj[e.u].push_back(e); // push edge u->v
+        if (!e.oneway) {
+            Edge rev = e;
+            rev.v = e.u;
+            rev.u= e.v;
+            adj[e.v].push_back(rev); // add reverse if not oneway
         }
     }
-
 }
 
-
-// Dispatching incoming query:
-// json Graph::handle_event(const json& eventJSON) {
-//     string type = eventJSON["type"];
-
-//     // Phase-1
-//     if (type == "remove_edge") return remove_edge(eventJSON);
-//     if (type == "modify_edge") return modify_edge(eventJSON);
-//     if (type == "shortest_path") return shortest_path(eventJSON);
-//     if (type == "knn") return knn(eventJSON);
-
-//     // Phase-2
-//     if (type == "k_shortest_paths") return k_shortest_paths(eventJSON);
-//     if (type == "k_shortest_paths_heuristic") return k_shortest_paths_heuristic(eventJSON);
-//     if (type == "approx_shortest_path") return approx_shortest_path(eventJSON);
-
-//     // Phase-3
-//     return delivery_scheduling(eventJSON);
-// }
 
 // General Helper Functions:
 double Graph::euclDist(double lat1, double lon1, double lat2, double lon2) {
@@ -91,7 +49,7 @@ int Graph::findNearestNode(double lat, double lon) {
 }
 
 
-// Remove Edge Funtion:
+// Remove Edge Function:
 json Graph::remove_edge(const json& query) {
     int edgeID = query["edge_id"];
     for (auto &it : adj) {
@@ -116,12 +74,12 @@ json Graph::modify_edge(const json& query) {
     for (auto &it : adj) {
         for (auto &edge : it.second) {
             if (edge.id == edgeID) {
-                if (patch.contains("length")) edge.len = patch["length"];
-                if (patch.contains("average_time")) edge.avgTime = patch["average_time"];
-                if (patch.contains("road_type")) edge.roadType = patch["road_type"];
+                if (patch.contains("length")) edge.length = patch["length"];
+                if (patch.contains("average_time")) edge.average_time = patch["average_time"];
+                if (patch.contains("road_type")) edge.road_type = patch["road_type"];
                 if (patch.contains("oneway")) edge.oneway = patch["oneway"];
                 if (patch.contains("speed_profile")) 
-                    edge.speedProfile = patch["speed_profile"].get<vector<double>>();
+                    edge.speed_profile = patch["speed_profile"].get<vector<double>>();
             }
         }
     }
@@ -165,21 +123,21 @@ json Graph::shortest_path(const json& query) {
         if (u == t) break;
         
         for (auto &edge : adj[u]) {
-            int v = edge.targetNodeID;
+            int v = edge.v;
             // skipping forbidden nodes and road types
             if (forbidNodes.count(v)) continue;
-            if (forbidRoadTypes.count(edge.roadType)) continue;
+            if (forbidRoadTypes.count(edge.road_type)) continue;
 
             double w;
-            if (mode == "distance") w = edge.len;
+            if (mode == "distance") w = edge.length;
             else {
-                if (!edge.speedProfile.empty()) {
+                if (!edge.speed_profile.empty()) {
                     int slot = (int)(d / 900.0) % 96;
-                    double speedMS = edge.speedProfile[slot];
-                    if (speedMS > 0) w = edge.len / speedMS;
-                    else w = edge.avgTime;
+                    double speedMS = edge.speed_profile[slot];
+                    if (speedMS > 0) w = edge.length / speedMS;
+                    else w = edge.average_time;
                 }
-                else w = edge.avgTime;
+                else w = edge.average_time;
             }
 
             if (dist[u] + w < dist[v]) {
@@ -217,7 +175,7 @@ json Graph::shortest_path(const json& query) {
 }
 
 
-// KNN Function with both Euclidean and Shortest Path functioanlities:
+// KNN Function with both Euclidean and Shortest Path functionalities:
 json Graph::knn(const json& query) {
     string poiType = query["type"];
     auto qp = query["query_point"];
@@ -277,4 +235,3 @@ json Graph::knn(const json& query) {
     res["nodes"] = ans;
     return res;
 }
-
