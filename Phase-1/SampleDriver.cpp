@@ -73,9 +73,11 @@ int main(int argc,char** argv){
     Graph G(nodes,edges);
     
     json output= json::array();
-    for(const auto &x: queries_json){
+    for(const auto &x: queries_json["events"]){
         string query= x["type"];
         json result;
+
+        auto start = chrono::high_resolution_clock::now();
 
         //Phase-1
         if(query=="remove_edge")result= G.remove_edge(x);
@@ -88,8 +90,14 @@ int main(int argc,char** argv){
         else if(query=="k_shortest_paths_heuristic")result= G.k_shortest_paths_heuristic(x);
         else if(query=="approx_shortest_path") result= G.approx_shortest_path(x);
 
+        auto end = chrono::high_resolution_clock::now();
+        int ms = chrono::duration_cast<chrono::milliseconds>(end - start).count();
+        result["processing_time"] = ms;
         output.push_back(result);
     }
+    json final_output;
+    final_output["meta"]=queries_json["meta"];
+    final_output["results"]=output;
     ofstream fout(output_file);
-    fout<< setw(2) << output<< endl;
+    fout<< setw(2) << final_output<< endl;
 }

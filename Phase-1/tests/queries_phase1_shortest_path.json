@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "id": "qset_shortest_path_basic"
+  },
+  "events": [
+    {
+      "type": "shortest_path",
+      "id": 1,
+      "source": 0,
+      "target": 4,
+      "mode": "distance"
+    },
+    {
+      "type": "shortest_path",
+      "id": 2,
+      "source": 0,
+      "target": 4,
+      "mode": "distance",
+      "constraints": {
+        "forbidden_road_types": [
+          "primary"
+        ]
+      }
+    },
+    {
+      "type": "shortest_path",
+      "id": 3,
+      "source": 0,
+      "target": 4,
+      "mode": "time"
+    }
+  ]
+}

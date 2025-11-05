@@ -1,0 +1,179 @@
+zoro@ENMA:~/Desktop/CODE/CS293-TeamProject/Phase-1$ python3 checker_phase1_full.py graph_random.json queries_random.json out.json
+[OK] id=1 type=modify_edge
+[OK] id=2 type=modify_edge
+[OK] id=3 type=modify_edge
+[OK] id=4 type=shortest_path
+[OK] id=5 type=shortest_path
+[OK] id=6 type=shortest_path
+[OK] id=7 type=modify_edge
+[OK] id=8 type=shortest_path
+[OK] id=9 type=modify_edge
+[OK] id=10 type=shortest_path
+[OK] id=11 type=shortest_path
+[OK] id=12 type=shortest_path
+[OK] id=13 type=modify_edge
+[OK] id=14 type=remove_edge
+[OK] id=15 type=shortest_path
+[OK] id=16 type=shortest_path
+[OK] id=17 type=shortest_path
+[OK] id=18 type=shortest_path
+[OK] id=19 type=knn
+[OK] id=20 type=modify_edge
+[OK] id=21 type=shortest_path
+[OK] id=22 type=shortest_path
+[OK] id=23 type=shortest_path
+[OK] id=24 type=modify_edge
+[OK] id=25 type=shortest_path
+[OK] id=26 type=knn
+[OK] id=27 type=shortest_path
+[FAIL] id=28 type=shortest_path
+   - time mismatch act_path_time=107.977 reported_time=107.97734688204228 best=34.750
+[OK] id=29 type=modify_edge
+[OK] id=30 type=remove_edge
+[OK] id=31 type=modify_edge
+[OK] id=32 type=shortest_path
+[OK] id=33 type=modify_edge
+[OK] id=34 type=modify_edge
+[OK] id=35 type=knn
+[OK] id=36 type=remove_edge
+[OK] id=37 type=shortest_path
+[OK] id=38 type=knn
+[OK] id=39 type=modify_edge
+[OK] id=40 type=knn
+[OK] id=41 type=shortest_path
+[OK] id=42 type=shortest_path
+[OK] id=43 type=knn
+[OK] id=44 type=shortest_path
+[OK] id=45 type=remove_edge
+[OK] id=46 type=remove_edge
+[OK] id=47 type=remove_edge
+[OK] id=48 type=modify_edge
+[OK] id=49 type=shortest_path
+[OK] id=50 type=remove_edge
+---- SUMMARY ----
+Total queries checked: 50
+Failures: 1
+There are mismatches. Inspect above details.
+zoro@ENMA:~/Desktop/CODE/CS293-TeamProject/Phase-1$ cd ..
+zoro@ENMA:~/Desktop/CODE/CS293-TeamProject$ ./Phase-1/phase1 Phase-1/graph_random.json Phase-1/queries_random.json Phase-1/out.json
+Loaded graph with 30 nodes and 58 edges
+Loaded 50 queries
+zoro@ENMA:~/Desktop/CODE/CS293-TeamProject$ cd Phase-1/
+zoro@ENMA:~/Desktop/CODE/CS293-TeamProject/Phase-1$ python3 checker_phase1_full.py graph_random.json queries_random.json out.json
+[OK] id=1 type=modify_edge
+[OK] id=2 type=modify_edge
+[OK] id=3 type=modify_edge
+[OK] id=4 type=shortest_path
+[OK] id=5 type=shortest_path
+[OK] id=6 type=shortest_path
+[OK] id=7 type=modify_edge
+[OK] id=8 type=shortest_path
+[OK] id=9 type=modify_edge
+[OK] id=10 type=shortest_path
+[OK] id=11 type=shortest_path
+[OK] id=12 type=shortest_path
+[OK] id=13 type=modify_edge
+[OK] id=14 type=remove_edge
+[OK] id=15 type=shortest_path
+[OK] id=16 type=shortest_path
+[OK] id=17 type=shortest_path
+[OK] id=18 type=shortest_path
+[OK] id=19 type=knn
+[OK] id=20 type=modify_edge
+[OK] id=21 type=shortest_path
+[OK] id=22 type=shortest_path
+[OK] id=23 type=shortest_path
+[OK] id=24 type=modify_edge
+[OK] id=25 type=shortest_path
+[OK] id=26 type=knn
+[OK] id=27 type=shortest_path
+[FAIL] id=28 type=shortest_path
+   - time mismatch act_path_time=107.977 reported_time=107.97734688204228 best=34.750
+[OK] id=29 type=modify_edge
+[OK] id=30 type=remove_edge
+[OK] id=31 type=modify_edge
+[OK] id=32 type=shortest_path
+[OK] id=33 type=modify_edge
+[OK] id=34 type=modify_edge
+[OK] id=35 type=knn
+[OK] id=36 type=remove_edge
+[OK] id=37 type=shortest_path
+[OK] id=38 type=knn
+[OK] id=39 type=modify_edge
+[OK] id=40 type=knn
+[OK] id=41 type=shortest_path
+[OK] id=42 type=shortest_path
+[OK] id=43 type=knn
+[OK] id=44 type=shortest_path
+[OK] id=45 type=remove_edge
+[OK] id=46 type=remove_edge
+[OK] id=47 type=remove_edge
+[OK] id=48 type=modify_edge
+[OK] id=49 type=shortest_path
+[OK] id=50 type=remove_edge
+---- SUMMARY ----
+Total queries checked: 50
+Failures: 1
+There are mismatches. Inspect above details.
+zoro@ENMA:~/Desktop/CODE/CS293-TeamProject/Phase-1$ g++ -std=gnu++17 -O2 -Iinclude     src/graph.cpp SampleDriver.cpp     -o phase1
+zoro@ENMA:~/Desktop/CODE/CS293-TeamProject/Phase-1$ cd ..
+zoro@ENMA:~/Desktop/CODE/CS293-TeamProject$ ./Phase-1/phase1 Phase-1/graph_random.json Phase-1/queries_random.json Phase-1/out.json
+Loaded graph with 30 nodes and 58 edges
+Loaded 50 queries
+zoro@ENMA:~/Desktop/CODE/CS293-TeamProject$ cd Phase-1/
+zoro@ENMA:~/Desktop/CODE/CS293-TeamProject/Phase-1$ python3 checker_phase1_full.py graph_random.json queries_random.json out.json
+[OK] id=1 type=modify_edge
+[OK] id=2 type=modify_edge
+[OK] id=3 type=modify_edge
+[OK] id=4 type=shortest_path
+[OK] id=5 type=shortest_path
+[OK] id=6 type=shortest_path
+[OK] id=7 type=modify_edge
+[OK] id=8 type=shortest_path
+[OK] id=9 type=modify_edge
+[OK] id=10 type=shortest_path
+[OK] id=11 type=shortest_path
+[OK] id=12 type=shortest_path
+[OK] id=13 type=modify_edge
+[OK] id=14 type=remove_edge
+[OK] id=15 type=shortest_path
+[OK] id=16 type=shortest_path
+[OK] id=17 type=shortest_path
+[OK] id=18 type=shortest_path
+[OK] id=19 type=knn
+[OK] id=20 type=modify_edge
+[OK] id=21 type=shortest_path
+[OK] id=22 type=shortest_path
+[OK] id=23 type=shortest_path
+[OK] id=24 type=modify_edge
+[OK] id=25 type=shortest_path
+[OK] id=26 type=knn
+[OK] id=27 type=shortest_path
+[FAIL] id=28 type=shortest_path
+   - time mismatch act_path_time=107.977 reported_time=107.97734688204228 best=34.750
+[OK] id=29 type=modify_edge
+[OK] id=30 type=remove_edge
+[OK] id=31 type=modify_edge
+[OK] id=32 type=shortest_path
+[OK] id=33 type=modify_edge
+[OK] id=34 type=modify_edge
+[OK] id=35 type=knn
+[OK] id=36 type=remove_edge
+[OK] id=37 type=shortest_path
+[OK] id=38 type=knn
+[OK] id=39 type=modify_edge
+[OK] id=40 type=knn
+[OK] id=41 type=shortest_path
+[OK] id=42 type=shortest_path
+[OK] id=43 type=knn
+[OK] id=44 type=shortest_path
+[OK] id=45 type=remove_edge
+[OK] id=46 type=remove_edge
+[OK] id=47 type=remove_edge
+[OK] id=48 type=modify_edge
+[OK] id=49 type=shortest_path
+[OK] id=50 type=remove_edge
+---- SUMMARY ----
+Total queries checked: 50
+Failures: 1
+There are mismatches. Inspect above details.

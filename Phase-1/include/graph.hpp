@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <unordered_map>
+#include <unordered_set>
 #include <set> // For storing POIs and forbidden nodes
 using namespace std;
 // Assuming you have the nlohmann/json.hpp file in your include path
@@ -34,8 +35,8 @@ struct Node {
 // Stores all properties of a road as defined in the spec.
 struct Edge {
     int id;
-    int v;
     int u;
+    int v;
     double length;      
     double average_time; 
     vector<double> speed_profile; 
@@ -69,13 +70,16 @@ struct Edge {
 class Graph {
 public:
     Graph(); // Default constructor
-    Graph(const vector<Node>& nodesVec, const vector<Edge>& edgesVec);
+    Graph(vector<Node>& nodesVec, vector<Edge>& edgesVec);
 
     // --- Core Data Structures ---
 
     // Stores all Node objects, keyed by node ID for fast lookup.
-    std::unordered_map<int, Node> nodes;
-    std::unordered_map<int, std::vector<Edge>> adj;
+    unordered_map<int, Node> nodes;
+    unordered_map<int, std::vector<Edge>> adj;
+    unordered_map<int, Edge> orgEdges; 
+    unordered_set<int> remEdges;
+
 
     // --- Helper for Dynamic Updates (Phase 1) ---
 

@@ -1,0 +1,425 @@
+{
+  "meta": {
+    "id": "rand_queries"
+  },
+  "events": [
+    {
+      "type": "modify_edge",
+      "id": 1,
+      "edge_id": 1048,
+      "patch": {
+        "length": 239.51617989716732
+      }
+    },
+    {
+      "type": "modify_edge",
+      "id": 2,
+      "edge_id": 1034,
+      "patch": {
+        "length": 181.06189013830738
+      }
+    },
+    {
+      "type": "modify_edge",
+      "id": 3,
+      "edge_id": 1058,
+      "patch": {
+        "length": 156.66627244619986
+      }
+    },
+    {
+      "type": "shortest_path",
+      "id": 4,
+      "source": 3,
+      "target": 18,
+      "mode": "distance",
+      "constraints": {
+        "forbidden_road_types": [
+          "secondary",
+          "expressway"
+        ],
+        "forbidden_nodes": [
+          25
+        ]
+      }
+    },
+    {
+      "type": "shortest_path",
+      "id": 5,
+      "source": 19,
+      "target": 14,
+      "mode": "distance",
+      "constraints": {
+        "forbidden_nodes": [
+          24
+        ]
+      }
+    },
+    {
+      "type": "shortest_path",
+      "id": 6,
+      "source": 5,
+      "target": 27,
+      "mode": "distance"
+    },
+    {
+      "type": "modify_edge",
+      "id": 7,
+      "edge_id": 1014,
+      "patch": {
+        "length": 311.8247613278546,
+        "average_time": 38.77837368310212
+      }
+    },
+    {
+      "type": "shortest_path",
+      "id": 8,
+      "source": 0,
+      "target": 11,
+      "mode": "time",
+      "constraints": {
+        "forbidden_road_types": [
+          "local"
+        ]
+      }
+    },
+    {
+      "type": "modify_edge",
+      "id": 9,
+      "edge_id": 1001,
+      "patch": {}
+    },
+    {
+      "type": "shortest_path",
+      "id": 10,
+      "source": 11,
+      "target": 26,
+      "mode": "time"
+    },
+    {
+      "type": "shortest_path",
+      "id": 11,
+      "source": 15,
+      "target": 22,
+      "mode": "distance",
+      "constraints": {
+        "forbidden_nodes": [
+          23
+        ]
+      }
+    },
+    {
+      "type": "shortest_path",
+      "id": 12,
+      "source": 12,
+      "target": 0,
+      "mode": "time",
+      "constraints": {
+        "forbidden_nodes": [
+          1
+        ]
+      }
+    },
+    {
+      "type": "modify_edge",
+      "id": 13,
+      "edge_id": 1040,
+      "patch": {
+        "average_time": 31.45077443579612
+      }
+    },
+    {
+      "type": "remove_edge",
+      "id": 14,
+      "edge_id": 1030
+    },
+    {
+      "type": "shortest_path",
+      "id": 15,
+      "source": 11,
+      "target": 28,
+      "mode": "time"
+    },
+    {
+      "type": "shortest_path",
+      "id": 16,
+      "source": 23,
+      "target": 24,
+      "mode": "time"
+    },
+    {
+      "type": "shortest_path",
+      "id": 17,
+      "source": 2,
+      "target": 6,
+      "mode": "time"
+    },
+    {
+      "type": "shortest_path",
+      "id": 18,
+      "source": 4,
+      "target": 10,
+      "mode": "time"
+    },
+    {
+      "type": "knn",
+      "id": 19,
+      "poi": "restaurant",
+      "query_point": {
+        "lat": 19.003124503693428,
+        "lon": 72.00316799985663
+      },
+      "k": 1,
+      "metric": "euclidean"
+    },
+    {
+      "type": "modify_edge",
+      "id": 20,
+      "edge_id": 1047,
+      "patch": {}
+    },
+    {
+      "type": "shortest_path",
+      "id": 21,
+      "source": 1,
+      "target": 2,
+      "mode": "time"
+    },
+    {
+      "type": "shortest_path",
+      "id": 22,
+      "source": 20,
+      "target": 13,
+      "mode": "distance",
+      "constraints": {
+        "forbidden_nodes": [
+          15
+        ]
+      }
+    },
+    {
+      "type": "shortest_path",
+      "id": 23,
+      "source": 6,
+      "target": 4,
+      "mode": "distance"
+    },
+    {
+      "type": "modify_edge",
+      "id": 24,
+      "edge_id": 1007,
+      "patch": {
+        "length": 156.97938322129687,
+        "average_time": 19.722603710878282
+      }
+    },
+    {
+      "type": "shortest_path",
+      "id": 25,
+      "source": 29,
+      "target": 19,
+      "mode": "distance"
+    },
+    {
+      "type": "knn",
+      "id": 26,
+      "poi": "restaurant",
+      "query_point": {
+        "lat": 19.00488158998555,
+        "lon": 72.00729505019767
+      },
+      "k": 3,
+      "metric": "shortest_path"
+    },
+    {
+      "type": "shortest_path",
+      "id": 27,
+      "source": 12,
+      "target": 28,
+      "mode": "distance"
+    },
+    {
+      "type": "shortest_path",
+      "id": 28,
+      "source": 29,
+      "target": 15,
+      "mode": "time",
+      "constraints": {
+        "forbidden_road_types": [
+          "primary",
+          "secondary"
+        ]
+      }
+    },
+    {
+      "type": "modify_edge",
+      "id": 29,
+      "edge_id": 1049,
+      "patch": {
+        "length": 205.42172598214512
+      }
+    },
+    {
+      "type": "remove_edge",
+      "id": 30,
+      "edge_id": 1017
+    },
+    {
+      "type": "modify_edge",
+      "id": 31,
+      "edge_id": 1045,
+      "patch": {}
+    },
+    {
+      "type": "shortest_path",
+      "id": 32,
+      "source": 5,
+      "target": 18,
+      "mode": "distance"
+    },
+    {
+      "type": "modify_edge",
+      "id": 33,
+      "edge_id": 1021,
+      "patch": {
+        "average_time": 33.58378836894198
+      }
+    },
+    {
+      "type": "modify_edge",
+      "id": 34,
+      "edge_id": 1052,
+      "patch": {
+        "length": 131.20766928386985,
+        "average_time": 37.81303140511068
+      }
+    },
+    {
+      "type": "knn",
+      "id": 35,
+      "poi": "restaurant",
+      "query_point": {
+        "lat": 19.00922333231888,
+        "lon": 72.00172473019883
+      },
+      "k": 3,
+      "metric": "shortest_path"
+    },
+    {
+      "type": "remove_edge",
+      "id": 36,
+      "edge_id": 1034
+    },
+    {
+      "type": "shortest_path",
+      "id": 37,
+      "source": 5,
+      "target": 6,
+      "mode": "time"
+    },
+    {
+      "type": "knn",
+      "id": 38,
+      "poi": "restaurant",
+      "query_point": {
+        "lat": 19.00691425584844,
+        "lon": 72.00719686475924
+      },
+      "k": 2,
+      "metric": "shortest_path"
+    },
+    {
+      "type": "modify_edge",
+      "id": 39,
+      "edge_id": 1060,
+      "patch": {}
+    },
+    {
+      "type": "knn",
+      "id": 40,
+      "poi": "restaurant",
+      "query_point": {
+        "lat": 19.006237370934578,
+        "lon": 72.00774704745912
+      },
+      "k": 1,
+      "metric": "shortest_path"
+    },
+    {
+      "type": "shortest_path",
+      "id": 41,
+      "source": 18,
+      "target": 14,
+      "mode": "distance"
+    },
+    {
+      "type": "shortest_path",
+      "id": 42,
+      "source": 15,
+      "target": 7,
+      "mode": "distance",
+      "constraints": {
+        "forbidden_road_types": [
+          "secondary",
+          "expressway"
+        ],
+        "forbidden_nodes": [
+          1
+        ]
+      }
+    },
+    {
+      "type": "knn",
+      "id": 43,
+      "poi": "restaurant",
+      "query_point": {
+        "lat": 19.003510998366796,
+        "lon": 72.00662523996918
+      },
+      "k": 2,
+      "metric": "euclidean"
+    },
+    {
+      "type": "shortest_path",
+      "id": 44,
+      "source": 28,
+      "target": 11,
+      "mode": "distance"
+    },
+    {
+      "type": "remove_edge",
+      "id": 45,
+      "edge_id": 1045
+    },
+    {
+      "type": "remove_edge",
+      "id": 46,
+      "edge_id": 1024
+    },
+    {
+      "type": "remove_edge",
+      "id": 47,
+      "edge_id": 1036
+    },
+    {
+      "type": "modify_edge",
+      "id": 48,
+      "edge_id": 1007,
+      "patch": {
+        "length": 193.28840157566265
+      }
+    },
+    {
+      "type": "shortest_path",
+      "id": 49,
+      "source": 11,
+      "target": 26,
+      "mode": "distance"
+    },
+    {
+      "type": "remove_edge",
+      "id": 50,
+      "edge_id": 1042
+    }
+  ]
+}

@@ -9,7 +9,7 @@ using namespace std;
 Graph::Graph() {}
 
 // New constructor to match the main program which passes vectors of Node and Edge
-Graph::Graph(const vector<Node>& nodesVec, const vector<Edge>& edgesVec) {
+Graph::Graph(vector<Node>& nodesVec,vector<Edge>& edgesVec) {
     // populate nodes map
     for (const auto &n : nodesVec) {
         nodes[n.id] = n;
@@ -18,6 +18,7 @@ Graph::Graph(const vector<Node>& nodesVec, const vector<Edge>& edgesVec) {
     // populate adjacency list using fields as in the JSON/main (u,v,length,average_time,...)
     for (const auto &e : edgesVec) {
         adj[e.u].push_back(e); // push edge u->v
+        orgEdges[e.id] = e;
         if (!e.oneway) {
             Edge rev = e;
             rev.v = e.u;
@@ -52,17 +53,23 @@ int Graph::findNearestNode(double lat, double lon) {
 // Remove Edge Function:
 json Graph::remove_edge(const json& query) {
     int edgeID = query["edge_id"];
+    if (remEdges.count(edgeID)) return {{"id", query["id"]}, {"done", false}};
+
+    bool rem = false;
     for (auto &it : adj) {
         auto &lst = it.second;
         for (auto edgeIt = lst.begin(); edgeIt != lst.end();) {
-            if (edgeIt->id == edgeID) edgeIt = lst.erase(edgeIt);
+            if (edgeIt->id == edgeID) {
+                edgeIt = lst.erase(edgeIt);
+                rem = true;
+            }
             else ++edgeIt;
         }
     }
 
-    json res;
-    res["done"] = true;
-    return res;
+    if (!rem) return {{"id", query["id"]}, {"done", false}};
+    remEdges.insert(edgeID);
+    return {{"id", query["id"]}, {"done", true}};
 }
 
 
@@ -70,25 +77,76 @@ json Graph::remove_edge(const json& query) {
 json Graph::modify_edge(const json& query) {
     int edgeID = query["edge_id"];
     auto patch = query["patch"];
+    // If we have removed, then restoring first:
+    if (remEdges.count(edgeID)) {
+        Edge e = orgEdges[edgeID];
+
+        // reinserting
+        adj[e.u].push_back(e);
+        if (!e.oneway) {
+            Edge rev = e; rev.u = e.v; rev.v = e.u;
+            adj[rev.u].push_back(rev);
+        }
+        remEdges.erase(edgeID);
+        // since patch is empty, restore is done fully
+        if (patch.empty()) return { {"id", query["id"]}, {"done", true} };
+    }
+
+    bool found = false;
+    if (patch.empty()) return { {"id", query["id"]}, {"done", false} };
 
     for (auto &it : adj) {
         for (auto &edge : it.second) {
             if (edge.id == edgeID) {
+                found = true;
                 if (patch.contains("length")) edge.length = patch["length"];
                 if (patch.contains("average_time")) edge.average_time = patch["average_time"];
                 if (patch.contains("road_type")) edge.road_type = patch["road_type"];
-                if (patch.contains("oneway")) edge.oneway = patch["oneway"];
                 if (patch.contains("speed_profile")) 
                     edge.speed_profile = patch["speed_profile"].get<vector<double>>();
             }
         }
     }
 
-    json res;
-    res["done"] = true;
-    return res;
+    if (!found) return { {"id", query["id"]}, {"done", false} };
+
+    return { {"id", query["id"]}, {"done", true} };
 }
 
+// Helper for Dijkstra:
+double compTimeCost(double startTime, const Edge &edge) {
+    double remain = edge.length;
+    double curTime = startTime;
+    double total = 0.0;
+
+    if(edge.speed_profile.empty()){ 
+        return edge.average_time; 
+    }
+
+    while(remain > 1e-9) {
+        int slot = (int)(curTime / 900.0) % 96;
+        double speed = edge.speed_profile[slot];
+        if(speed <= 0) speed = edge.average_time;
+
+        // time left in this slot boundary
+        double endSlotTime = ((int)(curTime/900.0)+1)*900.0;
+        double timeLeftSlot = endSlotTime - curTime;
+
+        double distPossible = speed * timeLeftSlot;
+
+        if(distPossible >= remain) {
+            total += remain / speed;
+            remain = 0;
+        } else {
+            remain -= distPossible;
+            total += timeLeftSlot;
+            curTime = endSlotTime;
+        }
+    }
+    return total;
+}
+
+// TODO::Resolve the issue with the tester
 // Dijkstra for shortest_path using time mode also:
 json Graph::shortest_path(const json& query) {
     int s = query["source"];
@@ -131,13 +189,14 @@ json Graph::shortest_path(const json& query) {
             double w;
             if (mode == "distance") w = edge.length;
             else {
-                if (!edge.speed_profile.empty()) {
-                    int slot = (int)(d / 900.0) % 96;
-                    double speedMS = edge.speed_profile[slot];
-                    if (speedMS > 0) w = edge.length / speedMS;
-                    else w = edge.average_time;
-                }
-                else w = edge.average_time;
+                // if (!edge.speed_profile.empty()) {
+                //     int slot = (int)(d / 900.0) % 96;
+                //     double speedMS = edge.speed_profile[slot];
+                //     if (speedMS > 0) w = edge.length / speedMS;
+                //     else w = edge.average_time;
+                // }
+                // else w = edge.average_time;
+                w = compTimeCost(d, edge);
             }
 
             if (dist[u] + w < dist[v]) {
@@ -177,7 +236,7 @@ json Graph::shortest_path(const json& query) {
 
 // KNN Function with both Euclidean and Shortest Path functionalities:
 json Graph::knn(const json& query) {
-    string poiType = query["type"];
+    string poiType = query["poi"];
     auto qp = query["query_point"];
     double qLat = qp["lat"];
     double qLon = qp["lon"];
@@ -233,5 +292,27 @@ json Graph::knn(const json& query) {
     for (int i = 0; (i<(int)cand.size() && i<k); i++) ans.push_back(cand[i].second);
 
     res["nodes"] = ans;
+    return res;
+}
+
+// Stub Functions for Phase-2:
+json Graph::k_shortest_paths(const json& query) {
+    json res;
+    res["id"] = query["id"];
+    res["paths"] = json::array(); // empty
+    return res;
+}
+
+json Graph::k_shortest_paths_heuristic(const json& query) {
+    json res;
+    res["id"] = query["id"];
+    res["paths"] = json::array(); // empty
+    return res;
+}
+
+json Graph::approx_shortest_path(const json& query) {
+    json res;
+    res["id"] = query["id"];
+    res["distances"] = json::array(); // empty
     return res;
 }
