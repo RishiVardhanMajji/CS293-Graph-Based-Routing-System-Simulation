@@ -9,7 +9,7 @@
 using namespace std;
 // Assuming you have the nlohmann/json.hpp file in your include path
 // Downloaded it from: https://github.com/nlohmann/json
-#include "json.hpp"
+#include "nlohmann/json.hpp"
 
 // Using the nlohmann::json namespace for convenience
 using json = nlohmann::json;
@@ -73,13 +73,20 @@ public:
     Graph(vector<Node>& nodesVec, vector<Edge>& edgesVec);
 
     // --- Core Data Structures ---
-
-    // Stores all Node objects, keyed by node ID for fast lookup.
-    unordered_map<int, Node> nodes;
-    unordered_map<int, std::vector<Edge>> adj;
+    // unordered_map<int, Node> nodes;
+    // unordered_map<int, std::vector<Edge>> adj;
     unordered_map<int, Edge> orgEdges; 
     unordered_set<int> remEdges;
 
+    // --- For fast-index based storage ---
+    int N = 0;
+    vector<Node> nodesArr;
+    unordered_map<int, int> idToIdx;
+    vector<vector<Edge>> adjArr;
+
+    // for edge position lookup:
+    unordered_map<int,pair<int,int>> edgePos;
+    unordered_map<int, bool> activeEdge;
 
     // --- Helper for Dynamic Updates (Phase 1) ---
 
@@ -125,4 +132,4 @@ public:
     int findNearestNode(double lat, double lon);
 };
 
-#endif // GRAPH_HPP
+#endif 

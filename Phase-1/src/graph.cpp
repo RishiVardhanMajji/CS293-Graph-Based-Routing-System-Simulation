@@ -10,20 +10,34 @@ Graph::Graph() {}
 
 // New constructor to match the main program which passes vectors of Node and Edge
 Graph::Graph(vector<Node>& nodesVec,vector<Edge>& edgesVec) {
-    // populate nodes map
-    for (const auto &n : nodesVec) {
-        nodes[n.id] = n;
+
+    N = nodesVec.size();
+    nodesArr.resize(N);
+
+    for (int i=0; i<N; i++) {
+        nodesArr[i] = nodesVec[i];
+        idToIdx[nodesVec[i].id] = i;
     }
 
-    // populate adjacency list using fields as in the JSON/main (u,v,length,average_time,...)
-    for (const auto &e : edgesVec) {
-        adj[e.u].push_back(e); // push edge u->v
+    adjArr.assign(N, vector<Edge>()); // adjacency array
+
+    for (auto &e : edgesVec) {
+        int uIdx = idToIdx[e.u];
+        int vIdx = idToIdx[e.v];
+
         orgEdges[e.id] = e;
+
+        adjArr[uIdx].push_back(e);
+        int pos = adjArr[uIdx].size() - 1;
+        edgePos[e.id] = {uIdx, pos};
+
+        // reversing if not one-way:
         if (!e.oneway) {
             Edge rev = e;
+            rev.u = e.v;
             rev.v = e.u;
-            rev.u= e.v;
-            adj[e.v].push_back(rev); // add reverse if not oneway
+            int ruIdx = vIdx;
+            adjArr[ruIdx].push_back(rev);
         }
     }
 }
@@ -53,23 +67,17 @@ int Graph::findNearestNode(double lat, double lon) {
 // Remove Edge Function:
 json Graph::remove_edge(const json& query) {
     int edgeID = query["edge_id"];
-    if (remEdges.count(edgeID)) return {{"id", query["id"]}, {"done", false}};
-
-    bool rem = false;
-    for (auto &it : adj) {
-        auto &lst = it.second;
-        for (auto edgeIt = lst.begin(); edgeIt != lst.end();) {
-            if (edgeIt->id == edgeID) {
-                edgeIt = lst.erase(edgeIt);
-                rem = true;
-            }
-            else ++edgeIt;
-        }
-    }
-
-    if (!rem) return {{"id", query["id"]}, {"done", false}};
+    
+    if (!edgePos.count(edgeID)) // not found
+        return {{"id",query["id"]},{"done",false}};
+    
+    if (!activeEdge[edgeID])    // if removed already
+        return {{"id",query["id"]},{"done",false}};
+    
+    activeEdge[edgeID] = false;
     remEdges.insert(edgeID);
-    return {{"id", query["id"]}, {"done", true}};
+
+    return {{"id",query["id"]},{"done",true}};
 }
 
 
@@ -77,40 +85,33 @@ json Graph::remove_edge(const json& query) {
 json Graph::modify_edge(const json& query) {
     int edgeID = query["edge_id"];
     auto patch = query["patch"];
-    // If we have removed, then restoring first:
-    if (remEdges.count(edgeID)) {
-        Edge e = orgEdges[edgeID];
 
-        // reinserting
-        adj[e.u].push_back(e);
-        if (!e.oneway) {
-            Edge rev = e; rev.u = e.v; rev.v = e.u;
-            adj[rev.u].push_back(rev);
-        }
+    // edge not known 
+    if (!edgePos.count(edgeID)) 
+        return {{"id",query["id"]},{"done",false}};
+
+    // edge was removed -> restoring original copy
+    if (!activeEdge[edgeID]) {
+        activeEdge[edgeID] = true;
         remEdges.erase(edgeID);
-        // since patch is empty, restore is done fully
-        if (patch.empty()) return { {"id", query["id"]}, {"done", true} };
+        if (patch.empty()) 
+            return {{"id",query["id"]},{"done",true}};
     }
 
-    bool found = false;
-    if (patch.empty()) return { {"id", query["id"]}, {"done", false} };
+    // applying patch:
+    auto loc = edgePos[edgeID];
+    int u = loc.first;
+    int idx = loc.second;
 
-    for (auto &it : adj) {
-        for (auto &edge : it.second) {
-            if (edge.id == edgeID) {
-                found = true;
-                if (patch.contains("length")) edge.length = patch["length"];
-                if (patch.contains("average_time")) edge.average_time = patch["average_time"];
-                if (patch.contains("road_type")) edge.road_type = patch["road_type"];
-                if (patch.contains("speed_profile")) 
-                    edge.speed_profile = patch["speed_profile"].get<vector<double>>();
-            }
-        }
-    }
+    Edge &e = adjArr[u][idx];
+    if (patch.contains("length")) e.length = patch["length"];
+    if (patch.contains("average_time")) e.average_time = patch["average_time"];
+    if (patch.contains("road_type")) e.road_type = patch["road_type"];
+    if (patch.contains("speed_profile")) 
+        e.speed_profile = patch["speed_profile"].get<vector<double>>();
 
-    if (!found) return { {"id", query["id"]}, {"done", false} };
+    return {{"id",query["id"]},{"done",true}};
 
-    return { {"id", query["id"]}, {"done", true} };
 }
 
 // Helper for Dijkstra:

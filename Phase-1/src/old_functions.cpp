@@ -100,3 +100,118 @@ json Graph::knn(const json& query) {
     res["nodes"] = ans;
     return res;
 }
+
+
+// modify_edge:
+
+// // If we have removed, then restoring first:
+    // if (remEdges.count(edgeID)) {
+    //     Edge e = orgEdges[edgeID];
+
+    //     // reinserting
+    //     adj[e.u].push_back(e);
+    //     if (!e.oneway) {
+    //         Edge rev = e; rev.u = e.v; rev.v = e.u;
+    //         adj[rev.u].push_back(rev);
+    //     }
+    //     remEdges.erase(edgeID);
+    //     // since patch is empty, restore is done fully
+    //     if (patch.empty()) return { {"id", query["id"]}, {"done", true} };
+    // }
+
+    // bool found = false;
+    // if (patch.empty()) return { {"id", query["id"]}, {"done", false} };
+
+    // for (auto &it : adj) {
+    //     for (auto &edge : it.second) {
+    //         if (edge.id == edgeID) {
+    //             found = true;
+    //             if (patch.contains("length")) edge.length = patch["length"];
+    //             if (patch.contains("average_time")) edge.average_time = patch["average_time"];
+    //             if (patch.contains("road_type")) edge.road_type = patch["road_type"];
+    //             if (patch.contains("speed_profile")) 
+    //                 edge.speed_profile = patch["speed_profile"].get<vector<double>>();
+    //         }
+    //     }
+    // }
+
+    // if (!found) return { {"id", query["id"]}, {"done", false} };
+
+    // return { {"id", query["id"]}, {"done", true} };
+
+
+
+
+
+
+
+    // remove_edge:
+
+    // if (remEdges.count(edgeID)) return {{"id", query["id"]}, {"done", false}};
+
+    // bool rem = false;
+    // for (auto &it : adj) {
+    //     auto &lst = it.second;
+    //     for (auto edgeIt = lst.begin(); edgeIt != lst.end();) {
+    //         if (edgeIt->id == edgeID) {
+    //             edgeIt = lst.erase(edgeIt);
+    //             rem = true;
+    //         }
+    //         else ++edgeIt;
+    //     }
+    // }
+
+    // if (!rem) return {{"id", query["id"]}, {"done", false}};
+    // remEdges.insert(edgeID);
+    // return {{"id", query["id"]}, {"done", true}};
+
+
+
+
+    // Graph() {} Constructor:
+
+    // populate nodes map
+    // for (const auto &n : nodesVec) {
+    //     nodes[n.id] = n;
+    // }
+
+    // // for updates to work, using old maps
+    // for (const auto &e : edgesVec) {
+    //     adj[e.u].push_back(e); // push edge u->v
+    //     orgEdges[e.id] = e;
+    //     if (!e.oneway) {
+    //         Edge rev = e;
+    //         rev.v = e.u;
+    //         rev.u= e.v;
+    //         adj[e.v].push_back(rev); // add reverse if not oneway
+    //     }
+    // }
+
+    // // new method, building id->idx, and contiguous nodes array
+    // nodesArr.clear();
+    // nodesArr.reserve(nodesVec.size());
+    // for (const auto &n : nodesVec) {
+    //     int idx = (int)nodesArr.size();
+    //     idToIdx[n.id] = idx;
+    //     nodesArr.push_back(n);
+    // }
+    // N = (int)nodesArr.size();
+
+    // // building contiguous adjacency using indices:
+    // adjArr.assign(N, {});
+    // for (const auto &e : edgesVec) {
+    //     auto itU = idToIdx.find(e.u);
+    //     if (itU == idToIdx.end()) continue;
+    //     int ui = itU->second;
+    //     adjArr[ui].push_back(e); // store as-is (u,v are ids; we’ll map on the fly)
+    //     if (!e.oneway) {
+    //         Edge rev = e;
+    //         rev.u = e.v;
+    //         rev.v = e.u;
+    //         auto itV = idToIdx.find(rev.u);
+    //         if (itV != idToIdx.end()) {
+    //             int vi = itV->second;
+    //             adjArr[vi].push_back(rev);
+    //         }
+    //     }
+    // }
