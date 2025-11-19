@@ -215,3 +215,8 @@ json Graph::knn(const json& query) {
     //         }
     //     }
     // }
+
+
+
+    // Assuming you have the nlohmann/json.hpp file in your include path
+// Downloaded it from: https://github.com/nlohmann/json
