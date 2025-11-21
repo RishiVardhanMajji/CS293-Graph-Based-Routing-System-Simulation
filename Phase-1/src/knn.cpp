@@ -8,8 +8,12 @@ using namespace std;
 
 // ---------------- Constants ----------------
 
-// Safe infinity value
 const double INF = numeric_limits<double>::max();
+// FIX C: 1 Degree Lat ~= 111320 meters. 
+const double METERS_PER_DEG = 111320.0; 
+// Safe max speed for A* heuristic (approx 216 km/h)
+const double MAX_SPEED_MPS = 60.0; 
+
 
 /*
 knn() (Euclidean)Function: Finds the k nearest Points of Interest (POIs) based on straight-line distance.
@@ -29,22 +33,18 @@ json Graph::knn(const json& query) {
     double qLat = query["query_point"]["lat"];
     double qLon = query["query_point"]["lon"];
     int k = query["k"];
-    string metric = query.value("metric","shortest_path");
+    string metric = query.value("metric", "shortest_path");
 
     json res;
     res["id"] = query["id"];
 
-    // === Metric 1: Euclidean (Grid + Max-Heap) === //
     if (metric == "euclidean") {
-        // Max-Heap: Stores K closest. Top is the worst of the K.
         priority_queue<pair<double, int>> pq; 
-
         int radius = 0;
-        const int MAX_SEARCH_RADIUS = 50;
+        const int MAX_UNBOUNDED_GUARD = 50; 
 
-        while (true) {
+        while (true) { 
             bool foundInLayer = false;
-
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dy = -radius; dy <= radius; dy++) {
                     if (radius > 0 && abs(dx) < radius && abs(dy) < radius) continue;
@@ -54,8 +54,6 @@ json Graph::knn(const json& query) {
 
                     for (int idx : poiBucketsByType[poiType][key]) {
                         double d = euclDist(qLat, qLon, nodes[idx].lat, nodes[idx].lon);
-                        
-                        // Heap Logic: Keep only K best
                         if (pq.size() < k) {
                             pq.push({d, nodes[idx].id});
                             foundInLayer = true;
@@ -67,24 +65,21 @@ json Graph::knn(const json& query) {
                     }
                 }
             }
-            if(pq.size() ==k){
-                //Farthest found POI:
-                double farthest_found_distance= pq.top().first;
-                //Boundary of the area we just finished searching
-                double distance_to_current_boundary = radius* cellSize;
-
-                if(farthest_found_distance < distance_to_current_boundary) break;
+            
+            // Use METERS for boundary check
+            if (pq.size() == k) {
+                double farthest_found_dist = pq.top().first;
+                double dist_to_boundary = (radius * cellSize) * METERS_PER_DEG;
+                if (farthest_found_dist < dist_to_boundary) break; 
             }
-            if(radius >= MAX_SEARCH_RADIUS) break;// Limiting the range of search to a radius of ~5KM -> 100KM^2
+            
+            if (radius >= MAX_UNBOUNDED_GUARD) break; 
             radius++;
         }
 
         vector<pair<double, int>> temp;
-        while (!pq.empty()) {
-            temp.push_back(pq.top());
-            pq.pop();
-        }
-        sort(temp.begin(), temp.end()); // Sort ascending for output
+        while (!pq.empty()) { temp.push_back(pq.top()); pq.pop(); }
+        sort(temp.begin(), temp.end());
 
         vector<int> result;
         for (const auto &p : temp) result.push_back(p.second);
@@ -92,11 +87,12 @@ json Graph::knn(const json& query) {
         return res;
     }
 
-    // === Metric 2: Shortest Path (Dijkstra) ===
-    
-    // Use optimized O(1) grid search to find the start node
+    // Metric 2: Shortest Path
     int src = findNearestNode(qLat, qLon); 
-    
+    if (src == -1) {
+        res["nodes"] = json::array();
+        return res;
+    }
     unordered_set<int> targetPOIs;
     for (const auto &[cell, list] : poiBucketsByType[poiType])
         for (int idx : list) targetPOIs.insert(idx);
@@ -105,7 +101,6 @@ json Graph::knn(const json& query) {
     fill(visited.begin(), visited.end(), false);
     
     priority_queue<pair<double, int>, vector<pair<double, int>>, greater<pair<double, int>>> pq;
-    
     dist[src] = 0.0;
     pq.push({0.0, src});
 
@@ -113,19 +108,14 @@ json Graph::knn(const json& query) {
 
     while (!pq.empty() && resultNodes.size() < k) {
         auto [d, u] = pq.top(); pq.pop();
-        
         if (d > dist[u]) continue;
         if (visited[u]) continue;
         visited[u] = true;
 
-        if (targetPOIs.count(u)) {
-            resultNodes.push_back(nodes[u].id);
-        }
+        if (targetPOIs.count(u)) resultNodes.push_back(nodes[u].id);
 
         for (const auto &edge : adj[u]) {
             if (!edge.active) continue;
-            
-            // Network Distance KNN usually uses length, not time
             double w = edge.length; 
             if (dist[u] + w < dist[edge.to]) {
                 dist[edge.to] = dist[u] + w;
@@ -137,3 +127,4 @@ json Graph::knn(const json& query) {
     res["nodes"] = resultNodes;
     return res;
 }
+// ... Phase 2 stubs ...

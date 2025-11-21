@@ -6,15 +6,13 @@
 
 using namespace std;
 
-// ---------------- Constants ----------------
+/// ---------------- Constants ----------------
 
 const double INF = numeric_limits<double>::max();
-
-// A* Heuristic Safety Constant (1000 m/s).
-// This must be greater than any real speed on the map.
-// It allows A* to run correctly and efficiently (pruning) for time-based queries.
-const double HEURISTIC_MAX_SPEED_MPS = 1000.0; 
-
+// FIX C: 1 Degree Lat ~= 111320 meters. 
+const double METERS_PER_DEG = 111320.0; 
+// Safe max speed for A* heuristic (approx 216 km/h)
+const double MAX_SPEED_MPS = 60.0; 
 /*
 shortest_path()Function: Computes the optimal route between two nodes, minimizing either distance or travel time.
 Algorithm: A Search Algorithm (A*); Efficiency: For time-based routing, it uses the heuristic ($h = distance / V_{max\_safe}$). 
@@ -22,43 +20,56 @@ Unlike Dijkstra’s algorithm, which expands in all directions like a circle, th
 This prunes the search space significantly, resulting in faster execution while mathematically guaranteeing the correct optimal path.
 */
 
-// ---------------- Shortest Path (A* Search) ----------------
+// ---------------- Shortest Path ----------------
 
 json Graph::shortest_path(const json& query) {
-    int s = idToIdx[query["source"]]; //source
-    int t = idToIdx[query["target"]]; //target
-    string mode = query.value("mode", "distance"); //consider it as distance if no mode present
+    if (!query.contains("source") || !query.contains("target")) 
+         return {{"id", query.value("id", -1)}, {"possible", false}};
+         
+    int s_id = query["source"];
+    int t_id = query["target"];
+    
+    // FIX E: Safe check
+    if (!idToIdx.count(s_id) || !idToIdx.count(t_id)) 
+         return {{"id", query.value("id", -1)}, {"possible", false}};
+
+    int s = idToIdx.at(s_id);
+    int t = idToIdx.at(t_id);
+    string mode = query.value("mode", "distance");
 
     unordered_set<int> forbiddenNodes;
     unordered_set<string> forbiddenRoads;
+    
     if (query.contains("constraints")) {
-        if (query["constraints"].contains("forbidden_nodes"))
-            for (int x : query["constraints"]["forbidden_nodes"])
+        const auto& constraints = query["constraints"];
+        if (constraints.contains("forbidden_nodes")) {
+            for (int x : constraints["forbidden_nodes"]) 
                 if (idToIdx.count(x)) forbiddenNodes.insert(idToIdx[x]);
-        
-        if (query["constraints"].contains("forbidden_road_types"))
-            for (const auto& x : query["constraints"]["forbidden_road_types"])
+        }
+        if (constraints.contains("forbidden_road_types")) {
+            for (const auto& x : constraints["forbidden_road_types"]) 
                 forbiddenRoads.insert(x);
+        }
     }
+    
+    if (forbiddenNodes.count(s) || forbiddenNodes.count(t)) 
+         return {{"id", query["id"]}, {"possible", false}};
 
-    // Reset (Fastest way to clear state)
-    fill(dist.begin(), dist.end(), INF); //stores the current minimum cost found so far to reach every node from the starting node.
+    fill(dist.begin(), dist.end(), INF);
     fill(visited.begin(), visited.end(), false);
     parent.assign(n, -1);
 
-    // A* Priority Queue: Stores {estimated total cost, node_index}
     using P = pair<double, int>;
     priority_queue<P, vector<P>, greater<P>> pq;
     
     dist[s] = 0.0;
     
-    //Heuristic
+    // Heuristic uses METERS now
     double h = 0.0;
     if (mode == "distance") {
         h = euclDist(nodes[s].lat, nodes[s].lon, nodes[t].lat, nodes[t].lon);
     } else {
-        // A* Time Heuristic: Dist / MaxSpeed. We consider the max speed to be 1000m/s.
-        h = euclDist(nodes[s].lat, nodes[s].lon, nodes[t].lat, nodes[t].lon) / HEURISTIC_MAX_SPEED_MPS;
+        h = euclDist(nodes[s].lat, nodes[s].lon, nodes[t].lat, nodes[t].lon) / MAX_SPEED_MPS;
     }
     
     pq.push({h, s});
@@ -68,13 +79,11 @@ json Graph::shortest_path(const json& query) {
 
         if (visited[u]) continue;
         visited[u] = true;
-
-        if (u == t) break;// Target reached
+        if (u == t) break;
 
         for (const auto &edge : adj[u]) {
             if (!edge.active) continue;
-            
-            int v = edge.to; //the other end of the edge
+            int v = edge.to;
             if (forbiddenNodes.count(v)) continue;
             if (forbiddenRoads.count(edge.road_type)) continue;
 
@@ -89,9 +98,8 @@ json Graph::shortest_path(const json& query) {
                 if (mode == "distance") {
                     heuristic = euclDist(nodes[v].lat, nodes[v].lon, nodes[t].lat, nodes[t].lon);
                 } else {
-                    heuristic = euclDist(nodes[v].lat, nodes[v].lon, nodes[t].lat, nodes[t].lon) / HEURISTIC_MAX_SPEED_MPS;
+                    heuristic = euclDist(nodes[v].lat, nodes[v].lon, nodes[t].lat, nodes[t].lon) / MAX_SPEED_MPS;
                 }
-
                 pq.push({newDist + heuristic, v});
             }
         }
@@ -104,8 +112,8 @@ json Graph::shortest_path(const json& query) {
         res["possible"] = false;
     } else {
         vector<int> path;
-        for (int i = t; i != -1; i = parent[i])
-            path.push_back(nodes[i].id);
+        for (int cur = t; cur != -1; cur = parent[cur])
+            path.push_back(nodes[cur].id);
         reverse(path.begin(), path.end());
 
         res["possible"] = true;

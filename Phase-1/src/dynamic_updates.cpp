@@ -5,44 +5,58 @@
 
 using namespace std;
 
-
 // ---------------- Dynamic Updates ----------------
 
 json Graph::remove_edge(const json& query) {
+    if (!query.contains("edge_id")) return {{"error", "Missing edge_id"}};
     int edgeid = query["edge_id"];
-    if (!edgePos.count(edgeid) || !active[edgeid])
+    
+    // FIX A: Use .count() on map
+    if (!edgeActive.count(edgeid) || !edgeActive[edgeid])
         return {{"id", query["id"]}, {"done", false}};
 
-    auto [u, idx] = edgePos[edgeid];
-    adj[u][idx].active = false;
-    active[edgeid] = false;
+    // FIX B: Disable ALL instances (fwd and rev)
+    for (auto& p : edgePos[edgeid]) {
+        int u = p.first, idx = p.second;
+        if (u >= 0 && u < (int)adj.size() && idx >= 0 && idx < (int)adj[u].size())
+            adj[u][idx].active = false;
+    }
+    edgeActive[edgeid] = false;
+    
     return {{"id", query["id"]}, {"done", true}};
 }
 
 json Graph::modify_edge(const json& query) {
+    if (!query.contains("edge_id")) return {{"error", "Missing edge_id"}};
     int edgeid = query["edge_id"];
-    if (!edgePos.count(edgeid))//is edgeid present in edgePos
-        return {{"id", query["id"]}, {"done", false}};
+    
+    if (!edgePos.count(edgeid)) return {{"id", query["id"]}, {"done", false}};
 
-    auto [u, idx] = edgePos[edgeid];
-    AdjEdge &e = adj[u][idx];
-    json patch;
-    if(query.contains("patch"))patch = query["patch"];
-    else patch= json::object();
+    json patch = query.value("patch", json::object());
 
-    if (!active[edgeid]) {
-        e.active = true;
-        active[edgeid] = true;
+    if (!edgeActive[edgeid]) {
+        // Restore
+        for (auto& p : edgePos[edgeid]) {
+            int u = p.first, idx = p.second;
+            if (u >= 0 && u < (int)adj.size() && idx >= 0 && idx < (int)adj[u].size())
+                adj[u][idx].active = false;
+        }
+        edgeActive[edgeid] = true;
         if (patch.empty()) return {{"id", query["id"]}, {"done", true}};
     }
 
     if (patch.empty()) return {{"id", query["id"]}, {"done", false}};
 
-    if (patch.contains("length")) e.length = patch["length"];
-    if (patch.contains("average_time")) e.average_time = patch["average_time"];
-    if (patch.contains("road_type")) e.road_type = patch["road_type"];
-    if (patch.contains("speed_profile"))
-        e.speed_profile = patch["speed_profile"].get<vector<double>>();
+    // Update ALL instances
+    for (auto& p : edgePos[edgeid]) {
+        AdjEdge &e = adj[p.first][p.second];
+        
+        if (patch.contains("length")) e.length = patch["length"];
+        if (patch.contains("average_time")) e.average_time = patch["average_time"];
+        if (patch.contains("road_type")) e.road_type = patch["road_type"];
+        if (patch.contains("speed_profile"))
+            e.speed_profile = patch["speed_profile"].get<vector<double>>();
+    }
 
     return {{"id", query["id"]}, {"done", true}};
 }
