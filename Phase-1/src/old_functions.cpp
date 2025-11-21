@@ -1,4 +1,4 @@
-#include "graph.hpp"
+#include "inc/graph.hpp"
 #include <iostream>
 #include <queue>
 #include <cmath>

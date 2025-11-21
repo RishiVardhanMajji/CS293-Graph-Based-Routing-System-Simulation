@@ -3,7 +3,7 @@
 #include <fstream>
 #include <chrono>
 #include <vector>
-#include "graph.hpp" 
+#include "inc/graph.hpp" 
 
 using json = nlohmann::json;
 using namespace std;

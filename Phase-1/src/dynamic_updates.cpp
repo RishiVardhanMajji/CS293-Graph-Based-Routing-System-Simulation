@@ -1,4 +1,4 @@
-#include "graph.hpp"
+#include "inc/graph.hpp"
 #include <cmath>
 #include <algorithm>
 #include <iostream>
@@ -21,7 +21,7 @@ json Graph::remove_edge(const json& query) {
 
 json Graph::modify_edge(const json& query) {
     int edgeid = query["edge_id"];
-    if (!edgePos.count(edgeid))
+    if (!edgePos.count(edgeid))//is edgeid present in edgePos
         return {{"id", query["id"]}, {"done", false}};
 
     auto [u, idx] = edgePos[edgeid];

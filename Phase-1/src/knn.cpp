@@ -1,4 +1,4 @@
-#include "graph.hpp"
+#include "inc/graph.hpp"
 #include <cmath>
 #include <algorithm>
 #include <iostream>
@@ -10,6 +10,17 @@ using namespace std;
 
 // Safe infinity value
 const double INF = numeric_limits<double>::max();
+
+/*
+knn() (Euclidean)Function: Finds the k nearest Points of Interest (POIs) based on straight-line distance.
+Algorithm: Spatial Grid Expansion with a Max-Heap.Efficiency: It expands outward from the query's grid cell and maintains a Priority Queue of size k. 
+By stopping early when the search radius exceeds the distance to the farthest node in the heap, 
+it avoids sorting all candidates (O(N log N)) and processes only a tiny fraction of nodes (O(C log k)), providing near-instant results.
+
+knn() (Shortest Path)Function: Finds the k nearest POIs based on actual road network travel distance.
+Algorithm: Dijkstra’s Algorithm (Single-Source, Multi-Target).Efficiency: It starts the search from the nearest node (found instantly via the grid) and explores the network, adding POIs to a list as they are "settled." 
+The algorithm terminates immediately after finding k POIs. This evaluation prevents exploring the entire graph, utilizing the property that Dijkstra visits nodes in strictly increasing order of distance.
+*/
 
 // ---------------- KNN (Spatial & Network) ----------------
 
@@ -23,15 +34,15 @@ json Graph::knn(const json& query) {
     json res;
     res["id"] = query["id"];
 
-    // === Metric 1: Euclidean (Grid + Max-Heap) ===
+    // === Metric 1: Euclidean (Grid + Max-Heap) === //
     if (metric == "euclidean") {
         // Max-Heap: Stores K closest. Top is the worst of the K.
         priority_queue<pair<double, int>> pq; 
 
         int radius = 0;
-        const int MAX_SEARCH_RADIUS = 20; 
+        const int MAX_SEARCH_RADIUS = 50;
 
-        while (radius <= MAX_SEARCH_RADIUS) {
+        while (true) {
             bool foundInLayer = false;
 
             for (int dx = -radius; dx <= radius; dx++) {
@@ -56,8 +67,15 @@ json Graph::knn(const json& query) {
                     }
                 }
             }
-            // Optimization: If we have K items and didn't find any in this layer, likely done.
-            if (pq.size() == k && !foundInLayer && radius > 1) break;
+            if(pq.size() ==k){
+                //Farthest found POI:
+                double farthest_found_distance= pq.top().first;
+                //Boundary of the area we just finished searching
+                double distance_to_current_boundary = radius* cellSize;
+
+                if(farthest_found_distance < distance_to_current_boundary) break;
+            }
+            if(radius >= MAX_SEARCH_RADIUS) break;// Limiting the range of search to a radius of ~5KM -> 100KM^2
             radius++;
         }
 
