@@ -1,0 +1,15 @@
+First come inside the tests folder and then run this:
+python3 generate_graph.py ../graph_random.json --nodes 100000 --edges 100000
+{It generates a graph with 100000 nodes and 100000 edges}
+
+Then next: generating 5000 random queries:
+Run this 
+python3 generate_queries.py ../graph_random.json ../queries_stress.json --n 5000
+
+Then running the phase1 object file:
+../../phase1 ../graph_random.json ../queries_stress.json ../out_stress.json
+
+Finally verifying the correctness:
+cd ..
+python3 checker_phase1_full.py graph_random.json queries_stress.json out_stress.json
+

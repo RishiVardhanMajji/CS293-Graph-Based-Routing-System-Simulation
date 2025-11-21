@@ -1,15 +1,16 @@
 # Makefile for trie program
 SHELL := /bin/bash
 
-# Compiler and flags
 CXX = g++
-CXXFLAGS = -g -Wall -Wextra -std=c++20 
+CXXFLAGS = -O3 -march=native -funroll-loops -ffast-math -std=c++20 -Wall -Wextra
 
-#target for phase 1
-phase1:
-	$(CXX) $(CXXFLAGS) -o phase1 Phase-1/*.cpp SampleDriver.cpp
-# pseudo shit
+INCLUDES = -I Phase-1 -I Phase-1/inc -I Phase-1/nlohmann
 
+PHASE1_SRC = $(wildcard Phase-1/src/*.cpp) Phase-1/SampleDriver.cpp
+
+phase1: $(PHASE1_SRC)
+	$(CXX) $(CXXFLAGS) $(INCLUDES) -o phase1 $(PHASE1_SRC)
 
 clean:
 	rm -f phase1
+

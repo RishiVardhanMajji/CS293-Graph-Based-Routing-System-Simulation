@@ -30,6 +30,8 @@ double Graph::compTimeCost(double startTime, const AdjEdge &e) {
     
     // 96 slots of 15 mins (900s)
     int slot = ((int)(startTime / 900.0)) % 96;
+    //If the profile provided in JSON si smaller than 96 slots, we fallback to average time
+    if(slot >= e.speed_profile.size())return e.average_time;
     double speed = e.speed_profile[slot];
     
     if (speed <= 0) speed = e.average_time;

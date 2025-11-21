@@ -582,7 +582,7 @@ def compare_outputs(graph_path, queries_path, out_path):
     print(f"Total queries checked: {total}")
     print(f"Failures: {fails}")
     if fails == 0:
-        print("ALL OK ✅")
+        print("ALL OK")
     else:
         print("There are mismatches. Inspect above details.")
     return 0

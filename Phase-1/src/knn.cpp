@@ -29,7 +29,7 @@ json Graph::knn(const json& query) {
     double qLat = query["query_point"]["lat"];
     double qLon = query["query_point"]["lon"];
     int k = query["k"];
-    string metric = query["metric"];
+    string metric = query.value("metric","shortest_path");
 
     json res;
     res["id"] = query["id"];

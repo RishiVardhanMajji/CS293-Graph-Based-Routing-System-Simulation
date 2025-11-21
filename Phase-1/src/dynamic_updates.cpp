@@ -26,7 +26,9 @@ json Graph::modify_edge(const json& query) {
 
     auto [u, idx] = edgePos[edgeid];
     AdjEdge &e = adj[u][idx];
-    auto patch = query["patch"];
+    json patch;
+    if(query.contains("patch"))patch = query["patch"];
+    else patch= json::object();
 
     if (!active[edgeid]) {
         e.active = true;
