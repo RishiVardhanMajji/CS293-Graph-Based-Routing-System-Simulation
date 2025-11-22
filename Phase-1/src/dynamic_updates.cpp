@@ -8,18 +8,13 @@ using namespace std;
 // ---------------- Dynamic Updates ----------------
 
 json Graph::remove_edge(const json& query) {
-    if (!query.contains("edge_id")) return {{"error", "Missing edge_id"}};
-    int edgeid = query["edge_id"];
+    int edgeid = query.value("edge_id", -1);
     
-    // FIX A: Use .count() on map
     if (!edgeActive.count(edgeid) || !edgeActive[edgeid])
         return {{"id", query["id"]}, {"done", false}};
 
-    // FIX B: Disable ALL instances (fwd and rev)
     for (auto& p : edgePos[edgeid]) {
-        int u = p.first, idx = p.second;
-        if (u >= 0 && u < (int)adj.size() && idx >= 0 && idx < (int)adj[u].size())
-            adj[u][idx].active = false;
+        adj[p.first][p.second].active = false;
     }
     edgeActive[edgeid] = false;
     
@@ -27,35 +22,27 @@ json Graph::remove_edge(const json& query) {
 }
 
 json Graph::modify_edge(const json& query) {
-    if (!query.contains("edge_id")) return {{"error", "Missing edge_id"}};
-    int edgeid = query["edge_id"];
-    
+    int edgeid = query.value("edge_id", -1);
     if (!edgePos.count(edgeid)) return {{"id", query["id"]}, {"done", false}};
 
     json patch = query.value("patch", json::object());
 
+    // 1. Restore if inactive
     if (!edgeActive[edgeid]) {
-        // Restore
-        for (auto& p : edgePos[edgeid]) {
-            int u = p.first, idx = p.second;
-            if (u >= 0 && u < (int)adj.size() && idx >= 0 && idx < (int)adj[u].size())
-                adj[u][idx].active = false;
-        }
+        for (auto& p : edgePos[edgeid]) adj[p.first][p.second].active = true;
         edgeActive[edgeid] = true;
         if (patch.empty()) return {{"id", query["id"]}, {"done", true}};
     }
 
     if (patch.empty()) return {{"id", query["id"]}, {"done", false}};
 
-    // Update ALL instances
+    // 2. Apply updates to ALL instances
     for (auto& p : edgePos[edgeid]) {
         AdjEdge &e = adj[p.first][p.second];
-        
         if (patch.contains("length")) e.length = patch["length"];
         if (patch.contains("average_time")) e.average_time = patch["average_time"];
         if (patch.contains("road_type")) e.road_type = patch["road_type"];
-        if (patch.contains("speed_profile"))
-            e.speed_profile = patch["speed_profile"].get<vector<double>>();
+        if (patch.contains("speed_profile")) e.speed_profile = patch["speed_profile"].get<vector<double>>();
     }
 
     return {{"id", query["id"]}, {"done", true}};

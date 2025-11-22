@@ -34,7 +34,6 @@ Graph::Graph(const vector<Node>& nodesVec, const vector<Edge>& edgesVec) {
         int u = idToIdx.at(e.u);
         int v = idToIdx.at(e.v);
 
-        // FIX A & B: Store both directions in edgePos and use edgeActive map
         AdjEdge fwd{v, e.id, e.length, e.average_time, e.road_type, e.speed_profile, true};
         adj[u].push_back(fwd);
         edgePos[e.id].push_back({u, (int)adj[u].size() - 1});

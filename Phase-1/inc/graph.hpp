@@ -69,8 +69,7 @@ private:
     int findNearestNode(double lat, double lon); 
 
     // Phase 2 Helpers
-    pair<double, vector<int>> dijkstra_for_yen(int s, int t, const unordered_set<int>* excludedNodes = nullptr, const unordered_set<string>* forbiddenRoads = nullptr, const vector<pair<int, int>>* excludedEdges = nullptr);
-    
+    pair<double, vector<int>> astar_for_yen(int s, int t, const unordered_set<int>* excludedNodes = nullptr, const unordered_set<string>* forbiddenRoads = nullptr, const vector<pair<int, int>>* excludedEdges = nullptr);
     struct SimplePath {
         double cost;
         vector<int> path;
@@ -130,7 +129,7 @@ public:
     json approx_shortest_path(const json& query);
 
     // Queries (Phase 3)
-    json solve_delivery_scheduling(const json& query);
+    json solve_delivery_scheduling(const json& query){return query;};
 };
 
 #endif

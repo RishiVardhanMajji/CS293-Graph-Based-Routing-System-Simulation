@@ -9,24 +9,8 @@ using namespace std;
 // ---------------- Constants ----------------
 
 const double INF = numeric_limits<double>::max();
-// FIX C: 1 Degree Lat ~= 111320 meters. 
-const double METERS_PER_DEG = 111320.0; 
-// Safe max speed for A* heuristic (approx 216 km/h)
-const double MAX_SPEED_MPS = 60.0; 
 
-
-/*
-knn() (Euclidean)Function: Finds the k nearest Points of Interest (POIs) based on straight-line distance.
-Algorithm: Spatial Grid Expansion with a Max-Heap.Efficiency: It expands outward from the query's grid cell and maintains a Priority Queue of size k. 
-By stopping early when the search radius exceeds the distance to the farthest node in the heap, 
-it avoids sorting all candidates (O(N log N)) and processes only a tiny fraction of nodes (O(C log k)), providing near-instant results.
-
-knn() (Shortest Path)Function: Finds the k nearest POIs based on actual road network travel distance.
-Algorithm: Dijkstra’s Algorithm (Single-Source, Multi-Target).Efficiency: It starts the search from the nearest node (found instantly via the grid) and explores the network, adding POIs to a list as they are "settled." 
-The algorithm terminates immediately after finding k POIs. This evaluation prevents exploring the entire graph, utilizing the property that Dijkstra visits nodes in strictly increasing order of distance.
-*/
-
-// ---------------- KNN (Spatial & Network) ----------------
+// ---------------- KNN ----------------
 
 json Graph::knn(const json& query) {
     string poiType = query["poi"];
@@ -39,12 +23,12 @@ json Graph::knn(const json& query) {
     res["id"] = query["id"];
 
     if (metric == "euclidean") {
-        priority_queue<pair<double, int>> pq; 
+        vector<pair<double, int>> candidates;
         int radius = 0;
-        const int MAX_UNBOUNDED_GUARD = 50; 
+        const int MAX_UNBOUNDED_GUARD = 1e4; 
 
-        while (true) { 
-            bool foundInLayer = false;
+        while (radius <= MAX_UNBOUNDED_GUARD) {
+            // Gather-and-Sort Strategy
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dy = -radius; dy <= radius; dy++) {
                     if (radius > 0 && abs(dx) < radius && abs(dy) < radius) continue;
@@ -53,46 +37,47 @@ json Graph::knn(const json& query) {
                     if (!poiBucketsByType[poiType].count(key)) continue;
 
                     for (int idx : poiBucketsByType[poiType][key]) {
+                        // Dist in Degrees
                         double d = euclDist(qLat, qLon, nodes[idx].lat, nodes[idx].lon);
-                        if (pq.size() < k) {
-                            pq.push({d, nodes[idx].id});
-                            foundInLayer = true;
-                        } else if (d < pq.top().first) {
-                            pq.pop(); 
-                            pq.push({d, nodes[idx].id}); 
-                            foundInLayer = true;
-                        }
+                        candidates.push_back({d, nodes[idx].id});
                     }
                 }
             }
             
-            // Use METERS for boundary check
-            if (pq.size() == k) {
-                double farthest_found_dist = pq.top().first;
-                double dist_to_boundary = (radius * cellSize) * METERS_PER_DEG;
-                if (farthest_found_dist < dist_to_boundary) break; 
+            if (candidates.size() >= k) {
+                sort(candidates.begin(), candidates.end());
+                double kth_dist = candidates[k-1].first;
+                
+                // Boundary Check in Degrees
+                double dist_to_boundary = (radius + 1) * cellSize;
+                if (kth_dist < dist_to_boundary) break;
             }
             
-            if (radius >= MAX_UNBOUNDED_GUARD) break; 
             radius++;
         }
+        // IF radius reached limit AND we still don't have k results → fallback
+        // force a full scan of all POIs of this type to ensure correctness.
+        if (candidates.size() < k && poiBucketsByType.count(poiType)) {
+            candidates.clear(); // Clear partials to avoid duplicates
+            for (const auto& bucket : poiBucketsByType[poiType]) {
+                for (int idx : bucket.second) {
+                    double d = euclDist(qLat, qLon, nodes[idx].lat, nodes[idx].lon);
+                    candidates.push_back({d, nodes[idx].id});
+                }
+            }
+        }
 
-        vector<pair<double, int>> temp;
-        while (!pq.empty()) { temp.push_back(pq.top()); pq.pop(); }
-        sort(temp.begin(), temp.end());
-
+        sort(candidates.begin(), candidates.end());
         vector<int> result;
-        for (const auto &p : temp) result.push_back(p.second);
+        for (int i = 0; i < min((int)candidates.size(), k); i++) {
+            result.push_back(candidates[i].second);
+        }
         res["nodes"] = result;
         return res;
     }
 
     // Metric 2: Shortest Path
     int src = findNearestNode(qLat, qLon); 
-    if (src == -1) {
-        res["nodes"] = json::array();
-        return res;
-    }
     unordered_set<int> targetPOIs;
     for (const auto &[cell, list] : poiBucketsByType[poiType])
         for (int idx : list) targetPOIs.insert(idx);
@@ -127,4 +112,3 @@ json Graph::knn(const json& query) {
     res["nodes"] = resultNodes;
     return res;
 }
-// ... Phase 2 stubs ...
