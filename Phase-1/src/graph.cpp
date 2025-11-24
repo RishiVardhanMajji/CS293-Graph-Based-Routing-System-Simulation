@@ -8,10 +8,6 @@ using namespace std;
 // ---------------- Constants ----------------
 
 const double INF = numeric_limits<double>::max();
-// FIX C: 1 Degree Lat ~= 111320 meters. 
-const double METERS_PER_DEG = 111320.0; 
-// Safe max speed for A* heuristic (approx 216 km/h)
-const double MAX_SPEED_MPS = 60.0; 
 
 // ---------------- Helpers ----------------
 

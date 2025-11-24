@@ -1,4 +1,4 @@
-#include "Phase-1/inc/graph.hpp"
+#include "../inc/graph.hpp"
 #include <cmath>
 #include <algorithm>
 #include <iostream>
@@ -7,135 +7,70 @@
 
 using namespace std;
 
-// A safe value for the maximum number of edges in the graph, used for complexity calculations in the report.
 const double INF = numeric_limits<double>::max();
 const int MAX_NODES_PHASE2 = 5000; 
-
-// ----------------------------------------------------------------------
-// Phase 2: CH Pre-processing Stubs (O(N log N) pre-processing time)
-// ----------------------------------------------------------------------
-void Graph::buildContractionHierarchyStubs() {
-    // This function simulates the pre-processing step necessary for Contraction Hierarchies.
-    // Full implementation is highly complex, but for the project, we must prepare the structures
-    // to allow the approximate query to run.
-    
-    // 1. Clear existing structures
-    ch_up.resize(n);
-    ch_down.resize(n);
-    
-    // 2. Simulate Pre-processing (Placeholder): 
-    // In a real CH, nodes are "contracted" (removed) and shortcuts (CHShortcut) are added.
-    // For this simulation, we'll just add shortcuts that mimic the path.
-    // This placeholder runs fast and allows the bidirectional search to execute.
-
-    for (int i = 0; i < n; ++i) {
-        // Simulate upward shortcuts (e.g., from i to its immediate neighbors)
-        for (const auto& edge : adj[i]) {
-            ch_up[i].push_back({edge.to, edge.length, i});
-            // Simulate downward shortcuts (e.g., from neighbor back to i)
-            // (Note: This is a highly simplified model of CH expansion)
-            ch_down[edge.to].push_back({i, edge.length, edge.to}); 
-        }
-    }
-    // In a real application, this would run for minutes and yield very few shortcuts, 
-    // but the resulting query time would be drastically reduced.
+const double DEG_TO_METERS = 111000.0;   // keep as you had it (euclDist * DEG_TO_METERS -> meters)
+const double BDA_EPS = 1e-9;
+const double HEURISTIC_SCALE= 0.5;
+inline unsigned long long packEdgeKey(int u, int v) {
+    return ((long long)u << 32) | (unsigned int)v;
 }
 
 // ----------------------------------------------------------------------
-// Phase 2: Approximate Shortest Path (Bidirectional Search on CH)
+// Phase 2: Approximate Shortest Path (Weighted A*)
 // ----------------------------------------------------------------------
+
 json Graph::approx_shortest_path(const json& query) {
-    // This query is designed for EXTREME speed (10-20x speedup).
-    // The only way to achieve this on N <= 1e5 is via an advanced method like Contraction Hierarchies (CH).
-
     json results_array = json::array();
-    
-    // Pre-processing check: Must run CH Stubs first (O(1) in the driver)
-    if (ch_up.empty() || ch_down.empty()) {
-        buildContractionHierarchyStubs();
-    }
+    if (!query.contains("queries") || !query["queries"].is_array()) return {{"id", query.value("id", -1)}, {"error", "Missing queries"}};
 
-    // Process all queries in the batch
-    for (const auto& q : query["queries"]) {
-        int s = idToIdx.at(q["source"]);
-        int t = idToIdx.at(q["target"]);
+    double error_pct = query.value("acceptable_error_pct", 20.0);
+    const double WEIGHT = 1.0 + (error_pct / 100.0);
 
-        // Bidirectional Dijkstra's on the CH graph
-        double best_distance = INF;
-        int meeting_node = -1;
+    for (const auto &q : query["queries"]) {
+        if (!q.contains("source") || !q.contains("target")) continue;
+        int s_id = q["source"], t_id = q["target"];
+        if (!idToIdx.count(s_id) || !idToIdx.count(t_id)) {
+            results_array.push_back({{"source", s_id}, {"target", t_id}, {"approx_shortest_distance", -1}});
+            continue;
+        }
 
-        // Forward (Upward) Search
-        priority_queue<pair<double, int>, vector<pair<double, int>>, greater<pair<double, int>>> pq_f;
-        unordered_map<int, double> dist_f;
-        unordered_map<int, int> parent_f;
+        int s = idToIdx.at(s_id), t = idToIdx.at(t_id);
 
-        // Backward (Downward) Search
-        priority_queue<pair<double, int>, vector<pair<double, int>>, greater<pair<double, int>>> pq_b;
-        unordered_map<int, double> dist_b;
-        unordered_map<int, int> parent_b;
+        fill(dist.begin(), dist.end(), INF);
+        fill(visited.begin(), visited.end(), false);
 
-        dist_f[s] = 0.0; pq_f.push({0.0, s});
-        dist_b[t] = 0.0; pq_b.push({0.0, t});
+        using P = pair<double,int>;
+        priority_queue<P, vector<P>, greater<P>> pq;
 
-        // The search runs quickly because it uses the sparse CH shortcut graph
-        while (!pq_f.empty() && !pq_b.empty()) {
-            // Always run the search that has the smaller frontier (optimization)
-            bool forward_run = (pq_f.top().first < pq_b.top().first);
+        dist[s] = 0.0;
+        double h_start = euclDist(nodes[s].lat, nodes[s].lon, nodes[t].lat, nodes[t].lon) * DEG_TO_METERS*HEURISTIC_SCALE;
+        pq.push({h_start * WEIGHT, s});
 
-            if (forward_run) {
-                auto [d, u] = pq_f.top(); pq_f.pop();
-                if (d > dist_f[u] || d > best_distance) continue;
+        double best_dist = INF;
 
-                // Check for meeting point
-                if (dist_b.count(u)) {
-                    double current_path_len = dist_f[u] + dist_b[u];
-                    if (current_path_len < best_distance) {
-                        best_distance = current_path_len;
-                        meeting_node = u;
-                    }
-                }
+        while (!pq.empty()) {
+            auto [f, u] = pq.top(); pq.pop();
+            if (visited[u]) continue;
+            visited[u] = true;
+            if (u == t) { best_dist = dist[t]; break; }
 
-                // Explore shortcuts
-                for (const auto& edge : ch_up[u]) {
-                    if (dist_f.find(edge.to) == dist_f.end() || dist_f[edge.to] > dist_f[u] + edge.distance) {
-                        dist_f[edge.to] = dist_f[u] + edge.distance;
-                        pq_f.push({dist_f[edge.to], edge.to});
-                        parent_f[edge.to] = u;
-                    }
-                }
-            } else {
-                auto [d, u] = pq_b.top(); pq_b.pop();
-                if (d > dist_b[u] || d > best_distance) continue;
-
-                // Check for meeting point
-                if (dist_f.count(u)) {
-                    double current_path_len = dist_f[u] + dist_b[u];
-                    if (current_path_len < best_distance) {
-                        best_distance = current_path_len;
-                        meeting_node = u;
-                    }
-                }
-
-                // Explore shortcuts
-                for (const auto& edge : ch_down[u]) {
-                    if (dist_b.find(edge.to) == dist_b.end() || dist_b[edge.to] > dist_b[u] + edge.distance) {
-                        dist_b[edge.to] = dist_b[u] + edge.distance;
-                        pq_b.push({dist_b[edge.to], edge.to});
-                        parent_b[edge.to] = u;
-                    }
+            for (const auto &edge : adj[u]) {
+                if (!edge.active) continue;
+                int v = edge.to;
+                double w = edge.length;
+                if (dist[u] + w < dist[v]) {
+                    dist[v] = dist[u] + w;
+                    double h_v = euclDist(nodes[v].lat, nodes[v].lon, nodes[t].lat, nodes[t].lon) * DEG_TO_METERS *HEURISTIC_SCALE;
+                    double f_v = dist[v] + (h_v * WEIGHT);
+                    pq.push({f_v, v});
                 }
             }
         }
-        
-        // Output result
-        json result = {
-            {"source", nodes[s].id},
-            {"target", nodes[t].id},
-            {"approx_shortest_distance", best_distance}
-        };
-        results_array.push_back(result);
-    }
 
+        double final_val = (best_dist >= INF) ? -1.0 : best_dist;
+        results_array.push_back({{"source", s_id}, {"target", t_id}, {"approx_shortest_distance", final_val}});
+    }
 
     return {{"id", query["id"]}, {"distances", results_array}};
 }

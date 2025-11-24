@@ -46,16 +46,41 @@ struct AdjEdge {
 };
 
 // --- Phase 2 Structures ---
-struct CHShortcut {
-    int to;
-    double distance;
-    int from; 
-};
 
 struct PathResult {
     vector<int> path; 
     double length;
     double penalty = 0.0; 
+};
+
+// --- Phase 3 Structures ---
+struct Order {
+    int id;
+    int pickup_node;
+    int dropoff_node;
+
+    double ready_time;       
+    bool is_cancelled;       
+    bool is_high_priority;  
+
+    // State
+    bool picked_up = false;
+    bool delivered = false;
+    double completion_time = 0.0;
+
+    // Optional: who delivered this (for reporting/analysis)
+    int delivered_by_driver = -1;
+};
+
+struct Driver {
+    int id;
+    int current_node;
+    double current_time;
+    bool active = true; // False if accident happens
+
+    vector<int> route_path;
+    vector<int> assigned_order_indices; // Indices into the main 'orders' vector
+    vector<int> carried_order_indices;
 };
 
 // ------------------------- Graph Class -------------------------
@@ -79,6 +104,34 @@ private:
     };
     
     double calculatePathOverlap(const vector<int>& p1, const vector<int>& p2);
+    void build_reverse_adj(int n, const vector<vector<AdjEdge>>& adj, vector<vector<AdjEdge>>& adj_rev);
+    pair<double, vector<int>> bidirectional_astar_yen(
+        int n, int s, int t,
+        const vector<vector<AdjEdge>>& adj,
+        const vector<vector<AdjEdge>>& adj_rev,
+        const vector<Node>& nodes,
+        function<double(int,int)> heuristicMeters, 
+        const unordered_set<int>* excludedNodes,
+        const vector<pair<int, int>>* excludedEdges
+    ) ;
+
+    // Phase 3 Helpers
+    void cluster_orders(
+        int num_drivers,
+        const vector<Order>& orders,
+        vector<vector<int>>& driver_assignments,
+        const vector<Node>& nodes,
+        const unordered_map<int,int>& idToIdx
+    );
+    double get_dist_meters(const Graph& G, int u_idx, int v_idx);
+    void solve_single_driver_route(Driver& driver, vector<Order>& all_orders, Graph& G, int depot_node);
+    void handle_driver_accident(
+        int crashed_driver_idx,
+        vector<Driver>& drivers,
+        vector<Order>& orders,
+        Graph& G,
+        int depot_id
+) ;
 
 public:
     int n; 
@@ -92,11 +145,11 @@ public:
     // Fast Mappings
     unordered_map<int,int> idToIdx; 
     
-    // FIXED: edgePos now stores a LIST of locations (u, index) because 
+    // edgePos now stores a LIST of locations (u, index) because 
     // a single edge_id might exist as (u->v) and (v->u) in the adjacency list.
     unordered_map<int, vector<pair<int,int>>> edgePos; 
     
-    // FIXED: Active status keyed by Edge ID, not insertion index
+    // Active status keyed by Edge ID, not insertion index
     unordered_map<int, bool> edgeActive; 
 
     // Spatial Indexes
@@ -108,10 +161,6 @@ public:
     vector<int> parent;
     vector<bool> visited;
 
-    // Phase 2 Pre-processing
-    vector<vector<CHShortcut>> ch_up;
-    vector<vector<CHShortcut>> ch_down;
-    void buildContractionHierarchyStubs(); 
 
     // Constructors
     Graph();
@@ -129,7 +178,7 @@ public:
     json approx_shortest_path(const json& query);
 
     // Queries (Phase 3)
-    json solve_delivery_scheduling(const json& query){return query;};
+    json solve_delivery_scheduling(const json& query);
 };
 
 #endif

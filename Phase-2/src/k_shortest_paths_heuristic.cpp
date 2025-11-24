@@ -1,4 +1,4 @@
-#include "Phase-1/inc/graph.hpp"
+#include "../inc/graph.hpp"
 #include <cmath>
 #include <algorithm>
 #include <iostream>
@@ -7,111 +7,125 @@
 
 using namespace std;
 
-// A safe value for the maximum number of edges in the graph, used for complexity calculations in the report.
 const double INF = numeric_limits<double>::max();
 const int MAX_NODES_PHASE2 = 5000; 
+const double DEG_TO_METERS = 111000.0;   // keep as you had it (euclDist * DEG_TO_METERS -> meters)
+const double BDA_EPS = 1e-9;
+const double HEURISTIC_SCALE= 0.5;
+inline unsigned long long packEdgeKey(int u, int v) {
+    return ((long long)u << 32) | (unsigned int)v;
+}
 
 // ----------------------------------------------------------------------
-// Phase 2: K Shortest Paths (Heuristic) - Modified Yen's Algorithm
+// Phase 2: K Shortest Paths (Heuristic)
 // ----------------------------------------------------------------------
 json Graph::k_shortest_paths_heuristic(const json& query) {
+    if (!query.contains("source") || !query.contains("target") || !query.contains("k"))
+        return {{"id", query.value("id", -1)}, {"error", "Missing arguments"}};
+
     int s_id = query["source"];
     int t_id = query["target"];
     int k = query["k"];
-    double overlap_threshold = query["overlap_threshold"];
-    
-    // Constraints check (similar to exact KSP)
-    if (!idToIdx.count(s_id) || !idToIdx.count(t_id) || n > MAX_NODES_PHASE2) {
-        return {{"id", query["id"]}, {"paths", json::array()}};
-    }
-    int s = idToIdx.at(s_id);
-    int t = idToIdx.at(t_id);
-    
-    // Structure for Candidate Paths in B (stores total cost including heuristic penalty)
-    struct HeuristicPath {
-        double weighted_cost; // Used for priority queue ranking
-        PathResult result;     // Original path data
-        
-        bool operator>(const HeuristicPath& other) const {
-            return weighted_cost > other.weighted_cost;
-        }
+    double overlap_threshold = query.value("overlap_threshold", 50.0);
+
+    if (!idToIdx.count(s_id) || !idToIdx.count(t_id)) return {{"id", query.value("id", -1)}, {"paths", json::array()}};
+    int s = idToIdx.at(s_id), t = idToIdx.at(t_id);
+
+    // build reverse adj
+    vector<vector<AdjEdge>> adj_rev;
+    build_reverse_adj(n, adj, adj_rev);
+
+    auto heuristicMeters = [&](int u, int v) {
+         return 0.0;
+       // return euclDist(nodes[u].lat, nodes[u].lon, nodes[v].lat, nodes[v].lon) * DEG_TO_METERS;
     };
 
-    priority_queue<HeuristicPath, vector<HeuristicPath>, greater<HeuristicPath>> B;
-    vector<PathResult> A; // Final selected paths
+    struct HeuristicCandidate {
+        double weighted_score;
+        double actual_len;
+        double penalty_val;
+        vector<int> path;
+        bool operator>(const HeuristicCandidate& other) const { return weighted_score > other.weighted_score; }
+    };
 
-    // 1. Find the shortest path P1 (P1 has 0 penalty)
-    auto [cost1, path1_ids] = dijkstra_for_yen(s, t);
-    if (path1_ids.empty()) {
-        return {{"id", query["id"]}, {"paths", json::array()}};
-    }
-    double shortest_length = cost1;
-    A.push_back({path1_ids, cost1, 0.0});
+    priority_queue<HeuristicCandidate, vector<HeuristicCandidate>, greater<HeuristicCandidate>> B;
+    vector<PathResult> A;
 
+    auto [cost1, path1] = bidirectional_astar_yen(n, s, t, adj, adj_rev, nodes, heuristicMeters, nullptr, nullptr);
+    if (path1.empty()) return {{"id", query["id"]}, {"paths", json::array()}};
 
-    // 2. Iterate to find P2, P3, ..., PK using the penalty heuristic
+    A.push_back({path1, cost1, 0.1});
+    double optimal_len = cost1;
+
     for (int k_idx = 1; k_idx < k; ++k_idx) {
-        // Run standard Yen's iterations to generate candidate spur paths (P_candidate)
-        PathResult Pk_minus_1 = A.back();
-        vector<int> Pk_minus_1_indices;
-        for (int id : Pk_minus_1.path) Pk_minus_1_indices.push_back(idToIdx.at(id));
-        
-        // --- Candidate Generation Loop (Same as Exact KSP) ---
-        for (size_t r_idx = 0; r_idx < Pk_minus_1_indices.size() - 1; ++r_idx) {
-            // [Code to generate spur paths is omitted for brevity but is identical to k_shortest_paths]
+        PathResult P_prev = A.back();
+        vector<int> P_prev_indices;
+        for (int id : P_prev.path) if (idToIdx.count(id)) P_prev_indices.push_back(idToIdx.at(id));
 
-            // --- Simplified Candidate Generation (for demonstration) ---
-            // In a full implementation, this loop would generate spur paths from all r.
-            // Assuming spur_cost and candidate_path_ids are available here:
-            double spur_cost = 0.0; // Placeholder
-            vector<int> candidate_path_ids; // Placeholder
+        for (size_t i = 0; i + 1 < P_prev_indices.size(); ++i) {
+            int spurNode = P_prev_indices[i];
+            vector<int> rootPathIndices(P_prev_indices.begin(), P_prev_indices.begin() + i + 1);
 
-            if (spur_cost < INF) {
-                
-                // 3. Calculate Penalties for the Candidate Path
-                double distance_penalty = (candidate_path_ids.empty() || shortest_length == 0) ? 0.1 : 
-                                          (candidate_path_ids.size() > 1 ? (candidate_path_ids.back() / shortest_length - 1.0) * 100.0 : 0.0);
-                distance_penalty = max(0.0, distance_penalty / 100.0 + 0.1); // min 0.1 penalty
-
-                int overlap_count = 0;
-                for(const auto& existing_path : A) {
-                    double overlap_pct = calculatePathOverlap(existing_path.path, candidate_path_ids);
-                    if (overlap_pct >= overlap_threshold) {
-                        overlap_count++;
-                    }
+            vector<pair<int,int>> excluded_edges;
+            for (const auto &res : A) {
+                vector<int> curr_indices;
+                for (int id : res.path) if (idToIdx.count(id)) curr_indices.push_back(idToIdx.at(id));
+                if (curr_indices.size() > i + 1) {
+                    bool root_match = true;
+                    for (size_t j = 0; j <= i; ++j) if (curr_indices[j] != rootPathIndices[j]) { root_match = false; break; }
+                    if (root_match) excluded_edges.push_back({curr_indices[i], curr_indices[i+1]});
                 }
-                double overlap_penalty = (double)overlap_count;
+            }
 
-                // Customizable Parameter Tuning: Increase priority of diversity over length
-                double DIVERSITY_WEIGHT = 0.5; // Tuning parameter
-                double LENGTH_WEIGHT = 1.0; 
+            unordered_set<int> excluded_nodes;
+            for (size_t j = 0; j < i; ++j) excluded_nodes.insert(rootPathIndices[j]);
 
-                // Total Path Penalty = Overlap Penalty * Distance Penalty
-                double total_penalty = overlap_penalty * distance_penalty;
-                
-                // Weighted Cost = Original Cost + Penalty Factor
-                double weighted_cost = (LENGTH_WEIGHT * spur_cost) + (DIVERSITY_WEIGHT * total_penalty);
-                
-                PathResult new_result = {candidate_path_ids, spur_cost, total_penalty};
-                B.push(HeuristicPath{weighted_cost, new_result});
+            auto [spurCost, spurPathIDs] = bidirectional_astar_yen(n, spurNode, t, adj, adj_rev, nodes, heuristicMeters, &excluded_nodes, &excluded_edges);
+
+            if (spurCost < INF && !spurPathIDs.empty()) {
+                double rootCost = 0.0;
+                for (size_t j = 0; j < i; ++j) {
+                    for (const auto &e : adj[rootPathIndices[j]]) if (e.to == rootPathIndices[j+1]) { rootCost += e.length; break; }
+                }
+
+                vector<int> candPath;
+                for (size_t j = 0; j <= i; ++j) candPath.push_back(nodes[rootPathIndices[j]].id);
+                if (spurPathIDs.size() > 1) candPath.insert(candPath.end(), spurPathIDs.begin() + 1, spurPathIDs.end());
+
+                double totalCost = rootCost + spurCost;
+                double diff_pct = (totalCost - optimal_len) / optimal_len * 100.0;
+                double dist_penalty = (diff_pct / 100.0) + 0.1;
+                int overlap_count = 1;
+                for (const auto &existing_path : A) {
+                    double ov = calculatePathOverlap(existing_path.path, candPath);
+                    if (ov >= overlap_threshold) overlap_count++;
+                }
+                double total_penalty = (double)overlap_count * dist_penalty;
+                double score = totalCost * (1.0 + total_penalty);
+
+                B.push({score, totalCost, total_penalty, candPath});
             }
         }
-        
-        // 4. Select Pk from the heuristic candidate heap B
-        // (Similar logic to exact KSP, selecting the minimum weighted_cost path)
-        // ...
-        if (A.size() <= k_idx) break;
+
+        bool found = false;
+        while (!B.empty()) {
+            auto best = B.top(); B.pop();
+            bool dup = false;
+            for (const auto &res : A) if (res.path == best.path) { dup = true; break; }
+            if (!dup) { A.push_back({best.path, best.actual_len, best.penalty_val}); found = true; break; }
+        }
+        if (!found) break;
     }
 
-    // 5. Format Output (Similar to exact KSP)
+    std::sort(A.begin(), A.end(), [](const PathResult& a, const PathResult& b) {
+        if (std::abs(a.length - b.length) > 1e-9) {
+            return a.length < b.length;
+        }
+        // Tie-breaker: purely deterministic based on path content to ensure consistent testing
+        return a.path < b.path; 
+    });
     json paths_array = json::array();
-    for (const auto& result : A) {
-        paths_array.push_back({
-            {"path", result.path},
-            {"length", result.length}
-            // Penalty field is only for scoring and is not required in the output JSON example.
-        });
-    }
-
+    for (const auto &res : A) paths_array.push_back({{"path", res.path}, {"length", res.length}});
     return {{"id", query["id"]}, {"paths", paths_array}};
 }
+

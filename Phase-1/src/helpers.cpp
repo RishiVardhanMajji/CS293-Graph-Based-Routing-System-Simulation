@@ -8,7 +8,7 @@ using namespace std;
 // ---------------- Constants ----------------
 
 const double INF = numeric_limits<double>::max();
-const double DEG_TO_METERS = 100000.0; 
+const double DEG_TO_METERS = 111000.0; 
 // ---------------- Helpers ----------------
 
 double Graph::euclDist(double lat1, double lon1, double lat2, double lon2) {
@@ -64,7 +64,7 @@ double Graph::compTimeCost(double startTime, const AdjEdge &e) {
 int Graph::findNearestNode(double lat, double lon) {
     double best = INF;
     int bestID = -1;
-    const int MAX_SEARCH_RADIUS = 3; 
+    const int MAX_SEARCH_RADIUS = 5; 
 
     for (int radius = 0; radius <= MAX_SEARCH_RADIUS; ++radius) {
         bool foundInLayer = false;
@@ -105,19 +105,3 @@ int Graph::findNearestNode(double lat, double lon) {
     }
     return bestID;
 }
-
-
-    // If not found any such in those 3 layers : Linear Scan
-    /*
-     STRATEGY: Fixed Search Limit (Layer 3) + Linear Scan Fallback
-     Best for Efficiency:
-     1. O(1) Search: We check only the first 3 layers of grid cells (approx. 330m radius). 
-     This exploits road network density, achieving O(1) average time for snapping the 
-     query point to the graph, as opposed to a slow O(N) scan.
-     2. Optimal Termination: Using a fixed limit simplifies the code (faster execution) 
-     compared to the complex geometric checks required by an unbounded search.
-     3. 100% Correctness: The final O(N) linear scan acts as a safety net, 
-     executed only if no node is found in the vicinity, guaranteeing correctness 
-     without compromising the dominant O(1) performance gain.
-     */
-    

@@ -9,14 +9,6 @@ using namespace std;
 /// ---------------- Constants ----------------
 
 const double INF = numeric_limits<double>::max();
-// FIX C: 1 Degree Lat ~= 111320 meters. 
-const double METERS_PER_DEG = 111320.0; 
-/*
-shortest_path()Function: Computes the optimal route between two nodes, minimizing either distance or travel time.
-Algorithm: A Search Algorithm (A*); Efficiency: For time-based routing, it uses the heuristic ($h = distance / V_{max\_safe}$). 
-Unlike Dijkstra’s algorithm, which expands in all directions like a circle, this heuristic directs the search towards the target. 
-This prunes the search space significantly, resulting in faster execution while mathematically guaranteeing the correct optimal path.
-*/
 
 // ---------------- Shortest Path ----------------
 

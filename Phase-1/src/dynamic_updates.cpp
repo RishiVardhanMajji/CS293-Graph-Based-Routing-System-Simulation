@@ -27,7 +27,7 @@ json Graph::modify_edge(const json& query) {
 
     json patch = query.value("patch", json::object());
 
-    // 1. Restore if inactive
+    // 1. Restoring if inactive
     if (!edgeActive[edgeid]) {
         for (auto& p : edgePos[edgeid]) adj[p.first][p.second].active = true;
         edgeActive[edgeid] = true;
@@ -36,7 +36,7 @@ json Graph::modify_edge(const json& query) {
 
     if (patch.empty()) return {{"id", query["id"]}, {"done", false}};
 
-    // 2. Apply updates to ALL instances
+    // 2. Applying updates to ALL instances
     for (auto& p : edgePos[edgeid]) {
         AdjEdge &e = adj[p.first][p.second];
         if (patch.contains("length")) e.length = patch["length"];

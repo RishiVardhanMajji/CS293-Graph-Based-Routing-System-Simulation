@@ -12,23 +12,31 @@ PH1_SRC = $(wildcard Phase-1/src/*.cpp) Phase-1/SampleDriver.cpp
 # Phase-2 sources (do NOT include for phase1)
 PH2_SRC = $(wildcard Phase-2/src/*.cpp)
 
+# Phase-3 sources
+PH3_SRC = $(wildcard Phase-3/src/*.cpp)
+
+all: phase1 phase2 phase3
+
 # ----------------------------------
 # Build ONLY Phase-1
 # ----------------------------------
-phase1: $(PH1_SRC)
-	$(CXX) $(CXXFLAGS) $(INCLUDES) -o phase1 $(PH1_SRC)
+phase1: $(PH1_SRC) $(PH2_SRC) $(PH3_SRC)
+	$(CXX) $(CXXFLAGS) $(INCLUDES) -o phase1 $(PH1_SRC) $(PH2_SRC) $(PH3_SRC)
 
 # ----------------------------------
 # Build Phase-1 + Phase-2
 # ----------------------------------
-phase2: $(PH1_SRC) $(PH2_SRC)
-	$(CXX) $(CXXFLAGS) $(INCLUDES) -o phase2 $(PH1_SRC) $(PH2_SRC)
+phase2: $(PH1_SRC) $(PH2_SRC) $(PH3_SRC)
+	$(CXX) $(CXXFLAGS) $(INCLUDES) -o phase2 $(PH1_SRC) $(PH2_SRC) $(PH3_SRC)
 
 # ----------------------------------
-# Build everything (Phase-3 omitted)
+# Build Phase-1 + Phase-2 + Phase-3
 # ----------------------------------
-overall: $(PH1_SRC) $(PH2_SRC)
-	$(CXX) $(CXXFLAGS) $(INCLUDES) -o overall $(PH1_SRC) $(PH2_SRC)
+phase3: $(PH1_SRC) $(PH2_SRC) $(PH3_SRC)
+	$(CXX) $(CXXFLAGS) $(INCLUDES) -o phase3 $(PH1_SRC) $(PH2_SRC) $(PH3_SRC)
 
+# ----------------------------------
+overall: $(PH1_SRC) $(PH2_SRC) $(PH3_SRC)
+	$(CXX) $(CXXFLAGS) $(INCLUDES) -o overall $(PH1_SRC) $(PH2_SRC) $(PH3_SRC)
 clean:
-	rm -f phase1 phase2 overall
+	rm -f phase1 phase2 phase3 overall

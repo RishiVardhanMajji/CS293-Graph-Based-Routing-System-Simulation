@@ -55,10 +55,9 @@ json Graph::knn(const json& query) {
             
             radius++;
         }
-        // IF radius reached limit AND we still don't have k results → fallback
-        // force a full scan of all POIs of this type to ensure correctness.
+
         if (candidates.size() < k && poiBucketsByType.count(poiType)) {
-            candidates.clear(); // Clear partials to avoid duplicates
+            candidates.clear(); 
             for (const auto& bucket : poiBucketsByType[poiType]) {
                 for (int idx : bucket.second) {
                     double d = euclDist(qLat, qLon, nodes[idx].lat, nodes[idx].lon);
